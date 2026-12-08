@@ -1,0 +1,3661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>RETRO · SURVIVE</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  @font-face { font-family: 'Retro'; src: url('retro.ttf') format('truetype'); font-weight: normal; font-style: normal; font-display: swap; }
+  body { margin: 0; min-height: 100vh; background: #0a0f0a; display: flex; justify-content: center; align-items: center; font-family: 'Retro', 'Courier New', monospace; padding: 12px; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .phone { background: #1a1f1a; border-radius: 28px; padding: 22px 20px 26px; box-shadow: 0 0 0 2px #2a3a2a, 0 0 0 6px #0d120d, 0 20px 40px #00000090, inset 0 0 0 1px #3a4a3a; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .speaker { width: 50px; height: 6px; background: #060906; border-radius: 3px; margin-bottom: 14px; box-shadow: inset 0 0 4px #000, 0 1px 0 #2a3a2a; }
+  .screen-bezel { background: #060906; padding: 10px; border-radius: 6px; box-shadow: inset 0 0 0 2px #2a3a2a, inset 0 0 20px #000, 0 0 0 1px #000; position: relative; }
+  canvas#gameCanvas { display: block; width: 260px; height: 260px; background: #0a140a; image-rendering: pixelated; image-rendering: crisp-edges; cursor: none; touch-action: none; border-radius: 2px; }
+  .scanlines { position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 1px, transparent 1px, transparent 3px); border-radius: 2px; z-index: 2; }
+  .joystick-area { display: flex; justify-content: center; margin-top: 22px; }
+  .base { width: 130px; height: 130px; background: #1f2a1f; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 3px 0 #3a4a3a, inset 0 -4px 0 #0d120d, inset 4px 0 0 #2a3a2a, inset -4px 0 0 #0d120d, 0 0 0 2px #0d120d, 0 6px 0 #0a0f0a, 0 10px 20px #00000090; transition: box-shadow 0.08s; touch-action: none; position: relative; }
+  .base:active { box-shadow: inset 0 3px 0 #3a4a3a, inset 0 -4px 0 #0d120d, inset 4px 0 0 #2a3a2a, inset -4px 0 0 #0d120d, 0 0 0 2px #0d120d, 0 3px 0 #0a0f0a, 0 6px 12px #00000090; }
+  .base::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; border: 1px dashed #2a3a2a; pointer-events: none; }
+  .stick { width: 64px; height: 64px; background: #2d3f2d; border-radius: 50%; box-shadow: inset 0 3px 0 #4a6a4a, inset 0 -5px 0 #0d120d, inset 4px 0 0 #3a5a3a, inset -4px 0 0 #0d120d, 0 0 0 2px #0d120d, 0 4px 0 #060906; transition: transform 0.03s; will-change: transform; position: relative; }
+  .phone-buttons { display: flex; gap: 14px; margin-top: 16px; align-items: center; justify-content: center; }
+  .icon-btn { width: 46px; height: 46px; background: #1f2a1f; border: none; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 3px 0 #3a4a3a, inset 0 -4px 0 #0d120d, inset 4px 0 0 #2a3a2a, inset -4px 0 0 #0d120d, 0 0 0 2px #0d120d, 0 4px 0 #0a0f0a, 0 8px 16px #00000090; transition: all 0.06s; position: relative; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .icon-btn:active { box-shadow: inset 0 3px 0 #3a4a3a, inset 0 -4px 0 #0d120d, inset 4px 0 0 #2a3a2a, inset -4px 0 0 #0d120d, 0 0 0 2px #0d120d, 0 2px 0 #0a0f0a, 0 4px 8px #00000090; transform: translateY(2px); }
+  .icon-btn svg { width: 22px; height: 22px; display: block; fill: #5aff5a; filter: drop-shadow(0 0 4px #5aff5a90); }
+
+  .wave-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: none; justify-content: center; align-items: center; z-index: 100; padding: 10px; }
+  .wave-modal.open { display: flex; }
+  .wave-panel { background: #1a1f1a; border-radius: 16px; padding: 16px 14px 14px; box-shadow: 0 0 0 2px #2a3a2a, 0 0 0 6px #0d120d, 0 20px 40px #00000090, inset 0 0 0 1px #3a4a3a; max-width: 380px; width: 100%; max-height: 92vh; display: flex; flex-direction: column; font-family: 'Retro', 'Courier New', monospace; }
+  .wave-title { color: #5aff5a; font-size: 15px; text-align: center; margin-bottom: 10px; text-shadow: 0 0 6px #5aff5a80; letter-spacing: 1px; flex-shrink: 0; }
+  .editor-scroll { overflow-y: auto; flex: 1; min-height: 0; padding-right: 2px; }
+  .wave-card { background: #141a14; border: 1px solid #2a3a2a; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .wave-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .wave-card-num { color: #5aff5a; font-size: 13px; flex-shrink: 0; width: 24px; }
+  .wave-card-name { flex: 1; background: #1f2a1f; border: 1px solid #2a3a2a; border-radius: 6px; padding: 4px 6px; color: #bfffff; font-family: 'Retro', monospace; font-size: 12px; min-width: 0; }
+  .del-wave { background: #2a1a1a; border: 1px solid #5a2a2a; color: #ff6a2a; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-family: 'Retro', monospace; font-size: 12px; flex-shrink: 0; }
+  .del-wave:active { transform: translateY(1px); }
+
+  .spawn-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+  .spawn-time { width: 42px; background: #1f2a1f; border: 1px solid #2a3a2a; border-radius: 5px; padding: 3px 4px; color: #4affff; font-family: 'Retro', monospace; font-size: 11px; text-align: center; }
+  .spawn-type { flex: 1; background: #1f2a1f; border: 1px solid #2a3a2a; border-radius: 5px; padding: 3px 4px; color: #ffdd44; font-family: 'Retro', monospace; font-size: 11px; min-width: 0; }
+  .spawn-count { width: 34px; background: #1f2a1f; border: 1px solid #2a3a2a; border-radius: 5px; padding: 3px 4px; color: #5aff5a; font-family: 'Retro', monospace; font-size: 11px; text-align: center; }
+  .del-spawn { background: #2a1a1a; border: 1px solid #5a2a2a; color: #ff6a2a; border-radius: 5px; padding: 2px 6px; cursor: pointer; font-family: 'Retro', monospace; font-size: 11px; }
+  .add-spawn { background: #1a2a1a; border: 1px dashed #2a5a2a; color: #5aff5a; border-radius: 5px; padding: 3px 8px; cursor: pointer; font-family: 'Retro', monospace; font-size: 11px; margin-top: 2px; }
+  .add-spawn:active { transform: translateY(1px); }
+
+  .editor-actions { display: flex; gap: 6px; margin-top: 10px; flex-shrink: 0; }
+  .editor-btn { flex: 1; padding: 9px 4px; background: #1f2a1f; border: none; border-radius: 8px; color: #5aff5a; font-family: 'Retro', monospace; font-size: 11px; cursor: pointer; box-shadow: inset 0 2px 0 #3a4a3a, inset 0 -3px 0 #0d120d, 0 0 0 1px #0d120d; -webkit-tap-highlight-color: transparent; text-shadow: 0 0 4px #5aff5a80; }
+  .editor-btn:active { transform: translateY(1px); }
+  .editor-btn.primary { color: #0a0f0a; background: #5aff5a; text-shadow: none; box-shadow: inset 0 2px 0 #8aff8a, inset 0 -3px 0 #0a6a0a, 0 0 0 1px #0d120d; }
+  .editor-btn.danger { color: #ff6a2a; text-shadow: 0 0 4px #ff6a2a80; }
+
+  .add-wave-big { width: 100%; padding: 10px; background: #1a2a1a; border: 1px dashed #2a5a2a; border-radius: 8px; color: #5aff5a; font-family: 'Retro', monospace; font-size: 12px; cursor: pointer; margin-top: 4px; text-shadow: 0 0 4px #5aff5a80; }
+  .add-wave-big:active { transform: translateY(1px); }
+
+  .god-btn { width: 100%; padding: 9px; margin-top: 8px; background: #1f2a1f; border: none; border-radius: 8px; color: #4affff; font-family: 'Retro', monospace; font-size: 12px; cursor: pointer; box-shadow: inset 0 2px 0 #3a4a3a, inset 0 -3px 0 #0d120d, 0 0 0 1px #0d120d; -webkit-tap-highlight-color: transparent; text-shadow: 0 0 4px #4affff80; flex-shrink: 0; }
+  .god-btn.on { color: #0a0f0a; background: #4affff; text-shadow: none; box-shadow: inset 0 2px 0 #8affff, inset 0 -3px 0 #0a6a6a, 0 0 0 1px #0d120d, 0 0 12px #4affff; }
+  .god-btn:active { transform: translateY(1px); }
+
+  .close-btn { width: 100%; padding: 10px; background: #1f2a1f; border: none; border-radius: 8px; color: #ff6a2a; font-family: 'Retro', monospace; font-size: 13px; cursor: pointer; box-shadow: inset 0 2px 0 #3a4a3a, inset 0 -3px 0 #0d120d, 0 0 0 1px #0d120d; -webkit-tap-highlight-color: transparent; text-shadow: 0 0 4px #ff6a2a80; margin-top: 8px; flex-shrink: 0; }
+  .close-btn:active { transform: translateY(1px); }
+
+  .import-area { width: 100%; height: 120px; background: #0f140f; border: 1px solid #2a3a2a; border-radius: 8px; padding: 8px; color: #5aff5a; font-family: 'Courier New', monospace; font-size: 11px; resize: none; margin-bottom: 8px; }
+
+
+  /* Responsive near-fullscreen layout; preserve the square game field. */
+  body { padding: 0; min-height: 100vh; min-height: 100dvh; }
+  .phone { width: 100%; min-height: 100vh; min-height: 100dvh; border-radius: 0; padding: 8px 8px 12px; box-shadow: none; justify-content: center; gap: 10px; }
+  .speaker { display: none; }
+  .screen-bezel { padding: 4px; flex-shrink: 0; }
+  canvas#gameCanvas { width: min(calc(100vw - 24px), calc(100vh - 178px)); width: min(calc(100vw - 24px), calc(100dvh - 178px)); height: auto; aspect-ratio: 1; }
+  .scanlines { inset: 4px; }
+  .joystick-area { margin-top: 0; flex-shrink: 0; }
+  .phone-buttons { position: absolute; bottom: 12px; right: 16px; flex-direction: column; gap: 5px; margin: 0; }
+  @media (max-width: 290px) { .phone-buttons { position: static; flex-direction: row; } canvas#gameCanvas { width: min(calc(100vw - 24px), calc(100dvh - 230px)); } }
+  @media (orientation: landscape) and (max-height: 600px) {
+    .phone { flex-direction: row; gap: 24px; padding: 8px 70px 8px 8px; }
+    canvas#gameCanvas { width: min(calc(100vw - 250px), calc(100dvh - 24px)); }
+    .phone-buttons { bottom: 16px; right: 12px; }
+  }
+  .icon-btn.jump svg { fill: #ffdd44; filter: drop-shadow(0 0 4px #ffdd4490); }
+  .jump-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; max-height: 300px; overflow-y: auto; padding-right: 2px; }
+  .jump-cell { aspect-ratio: 1; background: #1f2a1f; border: none; border-radius: 8px; color: #5aff5a; font-family: 'Retro', monospace; font-size: 15px; cursor: pointer; box-shadow: inset 0 2px 0 #3a4a3a, inset 0 -3px 0 #0d120d, 0 0 0 1px #0d120d; -webkit-tap-highlight-color: transparent; text-shadow: 0 0 4px #5aff5a80; }
+  .jump-cell:active { transform: translateY(1px); }
+  .jump-cell.current { color: #0a0f0a; background: #ffdd44; text-shadow: none; box-shadow: inset 0 2px 0 #fff3a0, inset 0 -3px 0 #a08a00, 0 0 0 1px #0d120d, 0 0 10px #ffdd4480; }
+  .jump-hint { color: #2a5a2a; font-size: 10px; text-align: center; margin-bottom: 8px; }
+  .jump-grid { min-height: 0; }
+  .phone-buttons .icon-btn { width: 40px; height: 40px; }
+.jump-cell.locked { opacity:.45; cursor:default; color:#aab0aa; text-shadow:none; }
+.jump-cell.locked svg { width:20px; height:20px; vertical-align:middle; fill:currentColor; }
+.jump-cell.bonus { grid-column:1/-1; aspect-ratio:auto; min-height:40px; padding:10px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="speaker"></div>
+  <div class="screen-bezel">
+    <canvas id="gameCanvas" width="260" height="260"></canvas>
+    <div class="scanlines"></div>
+  </div>
+  <div class="joystick-area">
+    <div class="base" id="base">
+      <div class="stick" id="stick"></div>
+    </div>
+  </div>
+  <div class="phone-buttons">
+    <button class="icon-btn jump" id="jumpBtn" aria-label="Перейти к волне">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+        <path d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="resetBtn" aria-label="Рестарт">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+        <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
+        <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
+      </svg>
+    </button>
+    
+  </div>
+</div>
+
+
+<div class="wave-modal" id="jumpModal">
+  <div class="wave-panel" style="max-width:340px;">
+    <div class="wave-title">ПЕРЕЙТИ К ВОЛНЕ</div>
+    <div class="jump-hint">Доступны пройденные волны</div>
+    <div class="jump-grid" id="jumpGrid"></div>
+    <button class="close-btn" id="closeJumpBtn">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div class="wave-modal" id="waveModal">
+  <div class="wave-panel">
+    <div class="wave-title">РЕДАКТОР ВОЛН</div>
+    <div class="editor-scroll" id="editorScroll"></div>
+    <button class="add-wave-big" id="addWaveBtn">+ ДОБАВИТЬ ВОЛНУ</button>
+    <div class="editor-actions">
+      <button class="editor-btn" id="exportBtn">КОПИРОВАТЬ</button>
+      <button class="editor-btn" id="importBtn">ВСТАВИТЬ</button>
+    </div>
+    <div id="importWrap" style="display:none;">
+      <textarea class="import-area" id="importArea" placeholder="Вставь JSON сюда..."></textarea>
+      <div class="editor-actions" style="margin-top:0;">
+        <button class="editor-btn primary" id="importConfirm">ЗАГРУЗИТЬ</button>
+        <button class="editor-btn danger" id="importCancel">ОТМЕНА</button>
+      </div>
+    </div>
+    <button class="god-btn" id="aiModeBtn">ИИ: ВЫКЛ</button>
+    <button class="god-btn" id="godModeBtn">БЕССМЕРТИЕ: ВЫКЛ</button>
+    <button class="close-btn" id="closeModalBtn">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<script>
+  const fontReady = (document.fonts && document.fonts.load)
+    ? document.fonts.load('16px Retro').catch(() => {})
+    : Promise.resolve();
+
+  fontReady.then(() => {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const base = document.getElementById('base');
+    const stick = document.getElementById('stick');
+    const resetBtn = document.getElementById('resetBtn');
+    const jumpBtn = document.getElementById('jumpBtn');
+    const jumpModal = document.getElementById('jumpModal');
+    const jumpGrid = document.getElementById('jumpGrid');
+    const closeJumpBtn = document.getElementById('closeJumpBtn');
+    const settingsBtn = document.createElement('button');
+    const waveModal = document.getElementById('waveModal');
+    const editorScroll = document.getElementById('editorScroll');
+    const addWaveBtn = document.getElementById('addWaveBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importWrap = document.getElementById('importWrap');
+    const importArea = document.getElementById('importArea');
+    const importConfirm = document.getElementById('importConfirm');
+    const importCancel = document.getElementById('importCancel');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const godModeBtn = document.getElementById('godModeBtn');
+
+    ctx.imageSmoothingEnabled = false;
+
+    const PIXEL = 4;
+    const W = 260, H = 260;
+    const COLS = W / PIXEL;
+    const ROWS = H / PIXEL;
+    const CENTER_X = COLS / 2;
+    const CENTER_Y = ROWS / 2;
+    const FONT_NAME = 'Retro';
+
+    const STORAGE_KEY = 'retro_survive_heart_v1';
+
+    const ENEMY_TYPES = ['bouncer', 'chaser', 'shooter', 'bomber', 'jumper', 'tongue', 'guard', 'laser', 'snake', 'splitter', 'wall', 'custom-wall', 'zigzag', 'double-gate', 'elevator', 'crosshair', 'heart'];
+
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+      }
+    }
+    function beep(freq, dur, type = 'square', vol = 0.05) {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = vol;
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    }
+    function sfxPickup() { beep(880, 0.08, 'square', 0.06); setTimeout(() => beep(1320, 0.1, 'square', 0.05), 60); }
+    function sfxDeath() { beep(180, 0.3, 'sawtooth', 0.08); setTimeout(() => beep(90, 0.4, 'sawtooth', 0.08), 100); }
+    function sfxWaveStart() { beep(440, 0.1, 'square', 0.05); setTimeout(() => beep(660, 0.1, 'square', 0.05), 100); setTimeout(() => beep(880, 0.15, 'square', 0.05), 200); }
+    function sfxLaserWarning() { beep(300, 0.08, 'triangle', 0.04); }
+    function sfxLaserFire() { beep(1400, 0.06, 'sawtooth', 0.06); setTimeout(() => beep(900, 0.08, 'sawtooth', 0.05), 40); }
+    function sfxSlow() { beep(440, 0.1, 'sine', 0.05); setTimeout(() => beep(330, 0.12, 'sine', 0.05), 80); }
+    function sfxJump() { beep(660, 0.06, 'square', 0.05); setTimeout(() => beep(990, 0.06, 'square', 0.05), 40); }
+    function sfxShooterFire() { beep(500, 0.05, 'square', 0.05); setTimeout(() => beep(300, 0.05, 'square', 0.04), 30); }
+    function sfxMagnet() { beep(600, 0.1, 'sine', 0.05); setTimeout(() => beep(900, 0.15, 'sine', 0.05), 80); }
+    function sfxGuardShot() { beep(1800, 0.05, 'square', 0.05); setTimeout(() => beep(1200, 0.06, 'square', 0.04), 30); }
+    function sfxTongueShoot() { beep(700, 0.06, 'triangle', 0.05); setTimeout(() => beep(500, 0.08, 'triangle', 0.05), 40); }
+    function sfxTongueStick() { beep(400, 0.08, 'square', 0.06); setTimeout(() => beep(300, 0.1, 'square', 0.05), 50); }
+    function sfxBomberBounce() { beep(500, 0.05, 'square', 0.05); }
+    function sfxBomberBoom() {
+      beep(180, 0.15, 'sawtooth', 0.08);
+      setTimeout(() => beep(120, 0.2, 'sawtooth', 0.08), 80);
+      setTimeout(() => beep(80, 0.3, 'sawtooth', 0.08), 200);
+    }
+    function sfxWin() { beep(660, 0.15, 'square', 0.06); setTimeout(() => beep(880, 0.15, 'square', 0.06), 150); setTimeout(() => beep(1320, 0.3, 'square', 0.06), 300); }
+
+    const player = { cx: 32, cy: 32, size: 2, speed: 0.55 };
+    let gameOver = false;
+    let victory = false;
+    let endingTime = 0;
+    let deaths = 0, endingPage = 0, pageTime = 0, endingArmed = false, retryTime = -1;
+    const deathTypes=['bouncer','chaser','shooter','bomber','jumper','tongue','guard','laser','snake','splitter','wall'];
+    const deathCounts=Object.fromEntries(deathTypes.map(t=>[t,0]));
+    const endingTexts = ['Thanks for playing <3', 'Deaths:', "You're a cheater :p", 'Retry?'];
+    const isEnding = () => victory && WAVES[wave-1]?.name === 'THE END';
+    const typingDuration = () => endingTexts[endingPage].length * .075;
+    const countDuration = () => deaths ? Math.min(2.5, Math.max(.5, deaths*.09)) : 0;
+    function endingReady(){return pageTime >= typingDuration() + (endingPage===1 ? .25+countDuration()+.075*24+.075*18 : 0);}
+    function endingInput(dist){
+      if(!isEnding() || endingTime<5.5 || retryTime>=0) return;
+      if(dist<8){endingArmed=true;return;}
+      if(dist<16 || !endingArmed)return;
+      endingArmed=false;
+      if(!endingReady())return;
+      if(endingPage===3){retryTime=0;return;}
+      endingPage=endingPage===1 && deaths!==0 ? 3 : endingPage+1;
+      pageTime=0;
+    }
+    function resetEnding(){endingTime=0;endingPage=0;pageTime=0;endingArmed=false;retryTime=-1;}
+
+    let godMode = false;
+    let joyX = 0, joyY = 0, joyActive = false, joyPointerId = null;
+
+    let shieldTime = 0;
+    let slowTime = 0;
+    let magnetTime = 0;
+
+    let awaitingInput = false;
+    let waveStarted = false;
+
+    const trails = [];
+    let trailTimer = 0;
+
+    const powerups = [];
+    const enemies = [];
+    const lasers = [];
+    const bullets = [];
+    const particles = [];
+
+    let wave = 0;
+    let waveTimeLeft = 0;
+    let waveActive = false;
+    const WAVE_DURATION = 22;
+    let waveTransitionTimer = 0;
+    let waveBannerTimer = 0;
+    let waveProgress = 0;
+
+    function defaultWaves() {
+      return [
+  {
+    "name": "BOUNCERS",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.15,
+        "type": "bouncer",
+        "count": 1
+      },
+      {
+        "at": 0.45,
+        "type": "bouncer",
+        "count": 1
+      },
+      {
+        "at": 0.75,
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "CHASER",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.3,
+        "type": "chaser",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "bouncer",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "SHOOTER",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.25,
+        "type": "shooter",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "chaser",
+        "count": 1
+      },
+      {
+        "at": 0.75,
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "BOMBERS",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.15,
+        "type": "bomber",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "bomber",
+        "count": 2
+      },
+      {
+        "at": 0.6,
+        "type": "bomber",
+        "count": 1
+      },
+      {
+        "at": 0.8,
+        "type": "bomber",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "JUMPER",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "jumper",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "shooter",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "shooter",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "GUARD",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "guard",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "shooter",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "jumper",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "TONGUE",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 1
+      },
+      {
+        "type": "shooter",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "tongue",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "bomber",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "bomber",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "LASER",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.1,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.2,
+        "type": "shooter",
+        "count": 1
+      },
+      {
+        "at": 0.3,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "guard",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.9,
+        "type": "laser",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "ON THE RUN",
+    "base": [
+      {
+        "type": "chaser",
+        "count": 1
+      },
+      {
+        "type": "shooter",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "jumper",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "tongue",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "shooter",
+        "count": 1
+      },
+      {
+        "at": 0.8,
+        "type": "tongue",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "BOUNCER FLOOD",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 3
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "bouncer",
+        "count": 2
+      },
+      {
+        "at": 0.4,
+        "type": "bouncer",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "bouncer",
+        "count": 2
+      },
+      {
+        "at": 0.8,
+        "type": "bouncer",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "BOMBER CHAOS",
+    "base": [
+      {
+        "type": "bomber",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.1,
+        "type": "bomber",
+        "count": 1
+      },
+      {
+        "at": 0.2,
+        "type": "bomber",
+        "count": 1
+      },
+      {
+        "at": 0.3,
+        "type": "bomber",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "bomber",
+        "count": 2
+      },
+      {
+        "at": 0.5,
+        "type": "bomber",
+        "count": 2
+      },
+      {
+        "at": 0.6,
+        "type": "bomber",
+        "count": 2
+      },
+      {
+        "at": 0.7,
+        "type": "bomber",
+        "count": 2
+      },
+      {
+        "at": 0.8,
+        "type": "bomber",
+        "count": 2
+      },
+      {
+        "at": 0.9,
+        "type": "bomber",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "SPIDER DANCE",
+    "base": [
+      {
+        "type": "tongue",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "tongue",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "tongue",
+        "count": 2
+      },
+      {
+        "at": 0.6,
+        "type": "tongue",
+        "count": 2
+      },
+      {
+        "at": 0.8,
+        "type": "tongue",
+        "count": 3
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "SHOOTER PARTY",
+    "base": [
+      {
+        "type": "shooter",
+        "count": 2
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "shooter",
+        "count": 2
+      },
+      {
+        "at": 0.5,
+        "type": "shooter",
+        "count": 2
+      },
+      {
+        "at": 0.7,
+        "type": "shooter",
+        "count": 2
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "BIG LASER",
+    "base": [
+      {
+        "type": "bouncer",
+        "count": 2
+      },
+      {
+        "type": "guard",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.01,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.04,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.07,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.1,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.13,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.16,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.19,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.22,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.25,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.28,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.31,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.34,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.37,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.43,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.46,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.49,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.52,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.55,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.58,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.61,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.64,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.67,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.73,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.76,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.79,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.82,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.85,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.88,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.91,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.94,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.97,
+        "type": "laser",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "GATES",
+    "base": [
+      {
+        "type": "guard",
+        "count": 1
+      },
+      {
+        "type": "shooter",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "guard",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "shooter",
+        "count": 2
+      },
+      {
+        "at": 0.6,
+        "type": "guard",
+        "count": 2
+      },
+      {
+        "at": 0.8,
+        "type": "guard",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "SNAKE",
+    "base": [
+      {
+        "type": "guard",
+        "count": 2
+      },
+      {
+        "type": "shooter",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.1,
+        "type": "chaser",
+        "count": 1
+      },
+      {
+        "at": 0.13,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.3,
+        "type": "snake",
+        "count": 1
+      },
+      {
+        "at": 0.33,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.36,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.39,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "snake",
+        "count": 1
+      },
+      {
+        "at": 0.65,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.68,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.71,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.85,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.88,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.91,
+        "type": "laser",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "SPLITER",
+    "base": [
+      {
+        "type": "splitter",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.2,
+        "type": "splitter",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "splitter",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "splitter",
+        "count": 1
+      },
+      {
+        "at": 0.8,
+        "type": "splitter",
+        "count": 1
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "WALL",
+    "base": [
+      {
+        "type": "guard",
+        "count": 1
+      },
+      {
+        "type": "splitter",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.1,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 2,
+          "flow": 0,
+          "random": 0,
+          "pos": 50,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 1.5
+        }
+      },
+      {
+        "at": 0.2,
+        "type": "bouncer",
+        "count": 1
+      },
+      {
+        "at": 0.3,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 1,
+          "pos": 50,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 1
+        }
+      },
+      {
+        "at": 0.4,
+        "type": "tongue",
+        "count": 1
+      },
+      {
+        "at": 0.5,
+        "type": "wall",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "guard",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "wall",
+        "count": 1
+      },
+      {
+        "at": 0.8,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 1,
+          "pos": 50,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.9,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 2,
+          "flow": 0,
+          "random": 0,
+          "pos": 50,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "MEMORY",
+    "base": [],
+    "spawns": [
+      {
+        "at": 0.01,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 2,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.05,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 1,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.1,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.15,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 0,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.2,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 2,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.23,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 1,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.26,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.29,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 0,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.35,
+        "type": "double-gate",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 1,
+          "random": 0,
+          "pos": 50,
+          "delay": 0,
+          "seed": 0,
+          "duration": 12,
+          "interval": 1,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.6
+        }
+      },
+      {
+        "at": 0.35,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.43,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.46,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.49,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.52,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.55,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.58,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.61,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.64,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.67,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.7,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.73,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.76,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.79,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.82,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.85,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.88,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.91,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.94,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.97,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.4,
+        "type": "guard",
+        "count": 2
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "WAVE",
+    "base": [
+      {
+        "type": "laser",
+        "count": 1
+      }
+    ],
+    "spawns": [
+      {
+        "at": 0.03,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.06,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.09,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.12,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.15,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.2,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 0,
+          "flow": 0,
+          "random": 0,
+          "pos": 60,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.2
+        }
+      },
+      {
+        "at": 0.2,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 1,
+          "flow": 0,
+          "random": 0,
+          "pos": 60,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.1
+        }
+      },
+      {
+        "at": 0.23,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 0,
+          "flow": 0,
+          "random": 0,
+          "pos": 40,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.1
+        }
+      },
+      {
+        "at": 0.23,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 1,
+          "flow": 0,
+          "random": 0,
+          "pos": 40,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.1
+        }
+      },
+      {
+        "at": 0.25,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 0,
+          "pos": 50,
+          "delay": 0,
+          "seed": 0,
+          "duration": 1.5,
+          "interval": 0.4,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.3,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 0,
+          "pos": 60,
+          "delay": 0,
+          "seed": 0,
+          "duration": 1.5,
+          "interval": 0.4,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.35,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 0,
+          "pos": 70,
+          "delay": 0,
+          "seed": 0,
+          "duration": 1.5,
+          "interval": 0.4,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.4,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 1.5,
+          "interval": 0.4,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.45,
+        "type": "double-gate",
+        "count": 1,
+        "config": {
+          "axis": 0,
+          "random": 0,
+          "pos": 90,
+          "delay": 0,
+          "seed": 0,
+          "duration": 2,
+          "interval": 0.2,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.1
+        }
+      },
+      {
+        "at": 0.55,
+        "type": "zigzag",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "mode": 3,
+          "flip": 0,
+          "pos": 10,
+          "end": 100,
+          "cycles": 2,
+          "edge": 1,
+          "duration": 10,
+          "interval": 0.15,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.18,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.21,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.24,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.27,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.3,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.33,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.36,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.39,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.42,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.45,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.63,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.66,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.69,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.72,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.75,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.78,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.81,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.84,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.87,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.9,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.93,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.96,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.99,
+        "type": "laser",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "jumper",
+        "count": 1
+      },
+      {
+        "at": 0.6,
+        "type": "bouncer",
+        "count": 2
+      }
+    ],
+    "_spawned": null
+  },
+  {
+    "name": "THE END",
+    "base": [],
+    "spawns": [
+      {
+        "at": 0.01,
+        "type": "heart",
+        "count": 1,
+        "config": {
+          "side": 2,
+          "pos": 50,
+          "duration": 21,
+          "interval": 0.5,
+          "gap": 25,
+          "speed": 7.4,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.4,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 100,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.5,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 90,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.6,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 80,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.65,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 70,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.7,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 50,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.1,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 150,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.3,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 125,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.75,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 80,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 30,
+          "warn": 0.5
+        }
+      },
+      {
+        "at": 0.8,
+        "type": "custom-wall",
+        "count": 1,
+        "config": {
+          "side": 3,
+          "flow": 0,
+          "random": 0,
+          "pos": 20,
+          "delay": 0,
+          "seed": 0,
+          "duration": 0,
+          "interval": 0.65,
+          "gap": 25,
+          "speed": 10,
+          "warn": 0.5
+        }
+      }
+    ],
+    "_spawned": null
+  }
+];
+    }
+
+    let WAVES = [];
+
+    const PROGRESS_KEY = '2001S_release_cleared_v1';
+    let cleared = 0;
+    try { cleared = Math.max(0, Math.min(21, Math.floor(Number(localStorage.getItem(PROGRESS_KEY)) || 0))); } catch(e) {}
+    function markCleared(n) {
+      if(n > cleared && n === cleared + 1) {
+        cleared = n;
+        try { localStorage.setItem(PROGRESS_KEY, String(cleared)); } catch(e) {}
+      }
+    }
+    function loadWaves() { WAVES = defaultWaves(); }
+
+    function saveWaves() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(WAVES));
+      } catch (e) {}
+    }
+
+    loadWaves();
+
+    const FIELD_MIN_PX = 2;
+    const FIELD_MAX_PX = W - 2;
+    const FIELD_MAX_Y_PX = H - 2;
+
+    const FIELD_MIN = FIELD_MIN_PX / PIXEL;
+    const FIELD_MAX_X = (FIELD_MAX_PX / PIXEL) - 3;
+    const FIELD_MAX_Y = (FIELD_MAX_Y_PX / PIXEL) - 3;
+    const PLAYER_MIN_X = 0.5;
+    const PLAYER_MIN_Y = 0.5;
+    const PLAYER_MAX_X = (FIELD_MAX_PX / PIXEL) - 2;
+    const PLAYER_MAX_Y = (FIELD_MAX_Y_PX / PIXEL) - 2;
+
+    const TONGUE_MIN_X = 0.5;
+    const TONGUE_MAX_X = COLS - 0.5;
+    const TONGUE_MIN_Y = 0.5;
+    const TONGUE_MAX_Y = ROWS - 0.5;
+
+    function getFieldTop() { return FIELD_MIN; }
+    function getFieldTopPx() { return FIELD_MIN_PX; }
+
+    const wallQueue=[];
+
+    const wallKinds=['custom-wall','zigzag','double-gate','elevator','crosshair','heart'];
+    const sides=['Слева →','Справа ←','Сверху ↓','Снизу ↑'];
+    const fields={side:['Сторона',sides],axis:['Ось',['Слева / справа','Сверху / снизу']],mode:['Форма',['Резкая','Линейная','Синусоида','Зеркальная','Пила']],cycles:['Количество циклов (туда + обратно)',1,50,1],edge:['Координаты прохода',['Центр (старый режим)','От края до края']],seed:['Seed (0 = случайно)',0,999999,1],flip:['Смена стороны в середине',['Нет','Да']],flow:['Направление потока',['Одна сторона','Чередование','Встречные пары','Смена в середине']],random:['Проход',['Заданный','Случайный']],pos:['Положение прохода, %',0,100,1],end:['Конец прохода, %',0,100,1],y:['Положение Y, %',0,100,1],duration:['Длительность спавна, сек',0,22,.05],interval:['Насыщенность: интервал, сек',.05,5,.05],delay:['Задержка второй стены / оси, сек',0,3,.05],gap:['Ширина прохода, %',10,70,1],speed:['Скорость, %',1,250,.1],warn:['Предупреждение, сек',0,3,.05]};
+    const keys={'heart':['side','pos'],'custom-wall':['side','flow','random','pos','delay','seed'],'zigzag':['side','mode','flip','pos','end','cycles','edge'],'double-gate':['axis','random','pos','delay','seed'],'elevator':['side','flow','random','pos','delay','seed'],'crosshair':['pos','y','delay']};
+    const wallFields=type=>[...keys[type],'duration','interval','gap','speed','warn'];
+    function cleanWall(type,c={}){c=c||{};const defaults={cycles:1,edge:0,seed:0,side:2,axis:0,mode:1,flip:0,flow:type==='elevator'?1:0,random:type==='double-gate'?1:0,pos:type==='zigzag'?10:50,end:90,y:50,duration:['zigzag','elevator'].includes(type)?4.55:0,interval:.65,delay:0,gap:25,speed:100,warn:.5};const out={};for(const k of wallFields(type)){const f=fields[k],v=Number(c[k]??(k==='duration'&&c.n!=null?(c.n-1)*(c.interval??.65):defaults[k]));out[k]=Math.max(Array.isArray(f[1])?0:f[1],Math.min(Array.isArray(f[1])?f[1].length-1:f[2],Number.isFinite(v)?v:defaults[k]));if(Array.isArray(f[1])||k==='cycles')out[k]=Math.round(out[k]);}return out;}
+    function heartPlan(c){
+      const rate=38*c.speed/100, out=[], n=1+Math.floor(c.duration/c.interval+1e-8);
+      for(let i=0;i<n;i++){
+        const t=i*c.interval, y=(22-.22-c.warn-t)*rate+1;
+        const v=(y-32.5)/16, center=65*c.pos/100, gaps=[];
+        if(v>=-1 && v<=1){
+          if(v>=-.35){const half=17*Math.min(1,(1-v)/1.35);if(half>0)gaps.push([center-half,center+half]);}
+          else {const f=(v+1)/.65, outer=17*Math.sqrt(Math.max(0,1-(1-f)**2)), inner=8*(1-f);if(outer>inner)gaps.push([center-outer,center-inner],[center+inner,center+outer]);}
+        }
+        out.push({t,side:c.side,start:0,gap:0,gaps:gaps.map(g=>g.map(x=>Math.max(0,Math.min(65,x)))),rate,warn:c.warn});
+      }return out;
+    }
+    function wallPlan(type,config){const c=cleanWall(type,config);if(type==='heart')return heartPlan(c);const out=[],gap=65*c.gap/100;let state=c.seed||0;const rng=()=>c.seed?((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296):Math.random();const add=(t,side,p)=>out.push({t,side,start:Math.max(0,Math.min(65-gap,(c.edge===1||c.random?(65-gap)*p/100:65*p/100-gap/2))),gap,rate:38*c.speed/100,warn:c.warn});const n=1+Math.floor(c.duration/c.interval+1e-8);
+      for(let i=0;i<n;i++){const t=i*c.interval,u=i/Math.max(1,n-1),p=c.random?rng()*100:c.pos;
+        if(type==='custom-wall'||type==='elevator'){const side=c.flow===1?c.side^(i%2):c.flow===3&&u>.5?c.side^1:c.side;add(t,side,p);if(c.flow===2)add(t+(c.delay||0),side^1,p);}
+        if(type==='double-gate'){add(t,c.axis*2,p);add(t+c.delay,c.axis*2+1,p);}
+        if(type==='crosshair'){add(t,0,c.y);add(t,1,c.y);add(t+c.delay,2,c.pos);add(t+c.delay,3,c.pos);}
+        if(type==='zigzag'){const phase=u*c.cycles, f=phase%1;const v=c.mode===0?i%2:c.mode===1?u:c.mode===2?(1-Math.cos(phase*Math.PI*2))/2:c.mode===4?(u===1?1:f):1-Math.abs(2*f-1);add(t,c.flip&&u>.5?c.side^1:c.side,c.pos+(c.end-c.pos)*v);}
+      }return out.sort((a,b)=>a.t-b.t);}
+    function wallConfigButton(spec,sel){const b=document.createElement('button');b.textContent='⚙';b.className='editor-btn';b.style.cssText='flex:0 0 36px;color:#ffab42';const sync=()=>b.hidden=!wallKinds.includes(sel.value);sel.addEventListener('change',sync);sync();b.onclick=()=>openWallConfig(spec);return b;}
+    function openWallConfig(spec){
+      const type=spec.type; let c=cleanWall(type,spec.config); if(!spec.config&&type==='zigzag')Object.assign(c,{edge:1,pos:0,end:100,mode:3});
+      const el=(tag,parent,txt)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(parent)parent.append(e);return e;};
+      const overlay=el('div',document.body);overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:#000e;display:flex;justify-content:center;align-items:center;padding:8px';
+      const panel=el('div',overlay);panel.style.cssText='box-sizing:border-box;background:#172019;color:#eee;border:1px solid #ffab42;border-radius:12px;padding:12px;width:min(460px,100%);max-height:94dvh;overflow:auto;font:14px monospace';
+      el('h3',panel,'WALL EDITOR / '+type.toUpperCase());
+      const cv=el('canvas',panel);cv.width=cv.height=260;cv.style.cssText='display:block;margin:auto;background:#080b08;width:min(260px,100%);height:auto;aspect-ratio:1';
+      const info=el('p',panel);info.style.color='#ffca80';const bar=el('div',panel);bar.style.cssText='display:flex;flex-wrap:wrap;gap:5px';
+      const button=(parent,name,fn)=>{const b=el('button',parent,name);b.className='editor-btn';b.style.cssText='padding:9px;flex:1';b.onclick=fn;return b;};
+      let plan=[],epoch=performance.now(),raf,paused=false,held=0,end=1,previewSeed=1;
+      const scrub=el('input',panel);scrub.type='number';scrub.min=0;scrub.step=.01;scrub.style.cssText='width:100px;background:#26372a;color:white;padding:6px';scrub.setAttribute('aria-label','Время превью, сек');
+      const time=el('div',panel);const form=el('div',panel);const inputs={};
+      function refresh(){plan=wallPlan(type,{...c,seed:c.seed||previewSeed});epoch=performance.now();held=0;end=Math.max(...plan.map(e=>e.t+e.warn+67/e.rate));scrub.max=end;const over=end+(spec.at||0)*WAVE_DURATION>WAVE_DURATION;info.textContent=plan.length+' стен · '+end.toFixed(2)+' сек'+(over?' · ⚠ выходит за волну':'');}
+      function draw(now){const t=paused?held:((now-epoch)/1000)%(end+.5);if(document.activeElement!==scrub)scrub.value=Math.min(t,end).toFixed(2);time.textContent=t.toFixed(2)+' / '+end.toFixed(2)+' s';const ctx=cv.getContext('2d');ctx.clearRect(0,0,260,260);for(const e of plan){if(t<e.t)continue;const travel=Math.max(0,t-e.t-e.warn)*e.rate;if(travel>67)continue;ctx.fillStyle=t<e.t+e.warn?'#805020':'#ff982e';for(const [x,y,w,h] of testRects({...e,type:'wall',travel,warn:0}))ctx.fillRect(x*4,y*4,w*4,h*4);}raf=requestAnimationFrame(draw);}
+      const pause=button(bar,'⏸',()=>{if(paused){epoch=performance.now()-held*1000;paused=false;pause.textContent='⏸';}else{held=Number(scrub.value);paused=true;pause.textContent='▶';}});button(bar,'↻',()=>{previewSeed++;refresh();});scrub.onchange=()=>{held=Math.max(0,Math.min(end,Number(scrub.value)||0));paused=true;pause.textContent='▶';};
+      function preset(values){Object.assign(c,values);c=cleanWall(type,c);for(const k in inputs){for(const e of inputs[k])e.value=c[k];}visibility();refresh();}
+      if(type==='zigzag'){button(bar,'WATERFALL',()=>preset({side:2,mode:3,edge:1,pos:0,end:100,cycles:3,flip:0,duration:8,interval:.15}));button(bar,'SINE',()=>preset({mode:2,edge:1,pos:0,end:100,cycles:2,flip:0}));}
+      if(type==='custom-wall')button(bar,'SPAM',()=>preset({duration:6,interval:.1,random:1,flow:0}));
+      if(type==='elevator')button(bar,'CENTER',()=>preset({flow:1,pos:50,random:0,duration:6,interval:.25}));
+      const rows={};function visibility(){for(const k in rows){rows[k].hidden=(k==='cycles'&&![2,3,4].includes(c.mode))||(k==='pos'&&c.random===1)||(k==='seed'&&c.random!==1)||(k==='delay'&&['custom-wall','elevator'].includes(type)&&c.flow!==2);}}
+      for(const k of wallFields(type)){const f=fields[k],row=el('div',form);rows[k]=row;row.style.margin='10px 0';const label=el('label',row,f[0]);if(k==='cycles'){const hint=el('small',row,'1 = туда и обратно; 3 = три полных прохода туда и обратно');hint.style.cssText='display:block;color:#aabbaa;margin-top:4px';}label.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';const input=el(Array.isArray(f[1])?'select':'input',label);input.style.cssText='width:135px;background:#26372a;color:white;padding:8px;border:1px solid #607660;border-radius:5px;font-size:16px';inputs[k]=[input];if(Array.isArray(f[1]))f[1].forEach((v,i)=>input.add(new Option(v,i)));else{input.type='number';input.min=f[1];input.max=f[2];input.step=f[3];}for(const e of inputs[k])e.value=c[k];input.onchange=()=>{c[k]=Number(input.value);c=cleanWall(type,c);for(const e of inputs[k])e.value=c[k];visibility();refresh();};}
+      const foot=el('div',panel);foot.style.cssText='position:sticky;bottom:0;background:#172019;display:flex;gap:6px;padding:8px 0';function close(){cancelAnimationFrame(raf);overlay.remove();}button(foot,'RESET',()=>preset(cleanWall(type,{})));button(foot,'SAVE',()=>{spec.config=cleanWall(type,c);saveWaves();close();});button(foot,'CANCEL',close);visibility();refresh();raf=requestAnimationFrame(draw);
+    }
+
+    function startWave(n) {
+      wallQueue.length=0;
+      if (n > WAVES.length) {
+        victory = true;
+        sfxWin();
+        return;
+      }
+      wave = n;
+      const cfg = WAVES[n - 1];
+      if (!cfg) { victory = true; return; }
+      waveTimeLeft = WAVE_DURATION;
+      waveActive = true;
+      waveBannerTimer = 2.0;
+      waveProgress = 0;
+      cfg._spawned = (cfg.spawns || []).map(() => false);
+
+      shieldTime = 0;
+      slowTime = 0;
+      magnetTime = 0;
+      powerups.length = 0;
+      trails.length = 0;
+      trailTimer = 0;
+      particles.length = 0;
+      bullets.length = 0;
+
+      player.cx = CENTER_X - player.size / 2;
+      player.cy = CENTER_Y - player.size / 2;
+
+      enemies.length = 0;
+      lasers.length = 0;
+
+      if (cfg.base) {
+        for (const b of cfg.base) {
+          for (let i = 0; i < (b.count || 1); i++) spawnByType(b.type, b);
+        }
+      }
+
+      sfxWaveStart();
+      awaitingInput = true;
+      aiClock=0;aiDir=0;aiAge=0;
+      waveStarted = false;
+      resetJoystick();
+    }
+
+    function spawnByType(type, spec = {}) {
+      if (wallKinds.includes(type)) { aiClock=0; for(const event of wallPlan(type,spec.config)){if(event.t===0)spawnTestEnemy('wall',event);else wallQueue.push({...event,due:WAVE_DURATION-waveTimeLeft+event.t});} return; }
+      if (['snake','splitter','wall'].includes(type)) spawnTestEnemy(type, spec);
+      else if (type === 'bouncer') spawnBouncer();
+      else if (type === 'chaser') spawnChaser();
+      else if (type === 'laser') spawnLaser();
+      else if (type === 'jumper') spawnJumper();
+      else if (type === 'shooter') spawnShooter();
+      else if (type === 'guard') spawnGuard();
+      else if (type === 'tongue') spawnTongue();
+      else if (type === 'bomber') spawnBomber();
+    }
+
+    function findFreeSpot(minDist = 12) {
+      const top = getFieldTop();
+      let ox, oy, ok, attempts = 0;
+      do {
+        ox = FIELD_MIN + Math.random() * (FIELD_MAX_X - FIELD_MIN);
+        oy = top + Math.random() * (FIELD_MAX_Y - top);
+        ok = Math.hypot(ox - player.cx, oy - player.cy) > minDist;
+        attempts++;
+      } while (!ok && attempts < 60);
+      return { x: ox, y: oy };
+    }
+
+    function spawnTestEnemy(type, spec = {}) {
+      if(type==='wall') {
+        const side=Number.isInteger(spec.side)&&spec.side>=0&&spec.side<=3?spec.side:Math.floor(Math.random()*4), gap=Number.isFinite(spec.gap)?spec.gap:16;
+        enemies.push({type,side,gap,gaps:spec.gaps,start:Number.isFinite(spec.start)?Math.max(0,Math.min(65-gap,spec.start)):4+Math.random()*44,travel:0,warn:spec.warn??.5,rate:spec.rate??38,size:0}); aiClock=0; return;
+      }
+      const p=findFreeSpot(18), a=Math.random()*Math.PI*2, size=type==='snake'?3:5;
+      const x=Math.min(p.x,COLS-.5-size), y=Math.min(p.y,ROWS-.5-size);
+      const ob={type,x,y,size,vx:Math.cos(a)*.55,vy:Math.sin(a)*.55,stage:0};
+      if(type==='snake') ob.path=[{x,y}];
+      enemies.push(ob);
+    }
+    function testRects(ob) {
+      if(ob.type==='wall') {
+        const q=ob.warn>0?0:ob.travel, pos=ob.side%2===0?q:65-q-2;
+        if(ob.gaps){const spans=[];let x=0;for(const [l,r] of ob.gaps){if(l>x)spans.push([x,l]);x=r;}if(x<65)spans.push([x,65]);return spans.map(([l,r])=>ob.side<2?[pos,l,2,r-l]:[l,pos,r-l,2]);}
+        return ob.side<2?[[pos,0,2,ob.start],[pos,ob.start+ob.gap,2,65-ob.start-ob.gap]]:[[0,pos,ob.start,2],[ob.start+ob.gap,pos,65-ob.start-ob.gap,2]];
+      }
+      if(ob.type==='snake') {
+        const out=[[ob.x,ob.y,3,3]]; let d=0, target=3;
+        for(let j=1;j<ob.path.length && target<=9;j++) {
+          const a=ob.path[j-1],b=ob.path[j],len=Math.hypot(b.x-a.x,b.y-a.y);
+          while(len>0 && d+len>=target && target<=9){const t=(target-d)/len;out.push([a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,3,3]);target+=3;} d+=len;
+        }
+        while(out.length<4){const p=ob.path[ob.path.length-1];out.push([p.x,p.y,3,3]);} return out;
+      }
+      return [[ob.x,ob.y,ob.size,ob.size]];
+    }
+    // Bottom walls disappear on contact with the leading solid heart wall.
+    function heartFront(){
+      if(WAVES[wave-1]?.name!=='THE END')return null;
+      let front=null;
+      for(const w of enemies)if(w.type==='wall'&&w.side===2&&w.gaps?.length===0&&w.warn<=0){
+        if(!front||w.travel>front.travel)front=w;
+      }
+      return front;
+    }
+    function updateTestEnemy(ob,i,dt,slow) {
+      if(ob.type==='wall') {const elapsed=dt*slow, wait=Math.max(0,ob.warn);ob.warn=Math.max(0,wait-elapsed);ob.travel+=Math.max(0,elapsed-wait)*(ob.rate??38); const front=ob.side===3?heartFront():null; if(ob.travel>67||(front&&ob.warn<=0&&63-ob.travel<=front.travel+2)) enemies.splice(i,1); return;}
+      let hit=false; const max=64.5-ob.size;
+      for(const [axis,v] of [['x','vx'],['y','vy']]) {
+        ob[axis]+=ob[v]*slow*dt*60;
+        if(ob[axis]<.5 || ob[axis]>max){ob[axis]=Math.max(.5,Math.min(max,ob[axis]));ob[v]*=-1;hit=true;}
+      }
+      if(ob.type==='snake'){ob.path.unshift({x:ob.x,y:ob.y});let d=0;for(let j=1;j<ob.path.length;j++){d+=Math.hypot(ob.path[j].x-ob.path[j-1].x,ob.path[j].y-ob.path[j-1].y);if(d>10){ob.path.length=j+1;break;}}if(ob.path.length>500)ob.path.length=500;}
+      if(ob.type==='splitter' && hit && ob.stage<2){
+        enemies.splice(i,1);const size=ob.stage===0?3:1.5, a=Math.atan2(ob.vy,ob.vx);
+        for(const sign of [-1,1]){const angle=a+sign*.45, speed=.55;enemies.push({type:'splitter',stage:ob.stage+1,size,x:Math.max(.5,Math.min(64.5-size,ob.x+(ob.size-size)/2)),y:Math.max(.5,Math.min(64.5-size,ob.y+(ob.size-size)/2)),vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed});}
+      }
+    }
+    function spawnBouncer() {
+      const p = findFreeSpot(14);
+      const a = Math.random() * Math.PI * 2;
+      enemies.push({ type: 'bouncer', x: p.x, y: p.y, vx: Math.cos(a) * 0.55, vy: Math.sin(a) * 0.55, size: 3 });
+    }
+    function spawnChaser() {
+      const p = findFreeSpot(18);
+      enemies.push({ type: 'chaser', x: p.x, y: p.y, chaseSpeed: 0.18, size: 3 });
+    }
+
+    // =====================================================
+    // ЛАЗЕР: одноразовый. Спавнится ровно по центру игрока.
+    // Направление чередуется (гориз/верт), чтобы не было ловушек.
+    // После fire — исчезает навсегда.
+    // =====================================================
+    function spawnLaser() {
+      // Считаем уже существующие лазеры по направлениям
+      const existing = lasers;
+      const hCount = existing.filter(l => l.horizontal).length;
+      const vCount = existing.length - hCount;
+
+      // Предпочитаем направление, которого меньше — так меньше шансов зажать
+      let horizontal;
+      if (existing.length === 0) horizontal = Math.random() < 0.5;
+      else if (hCount < vCount) horizontal = true;
+      else if (vCount < hCount) horizontal = false;
+      else horizontal = Math.random() < 0.5;
+
+      // ВСЕГДА по центру игрока (ровно на его линии, без отвода)
+      const playerCenterX = player.cx + player.size / 2;
+      const playerCenterY = player.cy + player.size / 2;
+      let pos = horizontal ? Math.round(playerCenterY) : Math.round(playerCenterX);
+      pos = Math.max(2, Math.min((horizontal ? ROWS : COLS) - 3, pos));
+
+      // Если на этой же линии уже есть лазер — сдвигаем на 3 клетки,
+      // чтобы не дублировать, но НЕ меняем направление и НЕ уводим вбок.
+      let attempts = 0;
+      while (attempts < 10) {
+        const clash = existing.some(l => l.horizontal === horizontal && Math.abs(l.pos - pos) < 3);
+        if (!clash) break;
+        pos += 3;
+        if (pos > (horizontal ? ROWS : COLS) - 3) pos = 2;
+        attempts++;
+      }
+
+      aiClock=0;
+      lasers.push({
+        horizontal,
+        pos,
+        cycle: 0,
+        warnTime: 1.2,
+        onTime: 0.5,
+        _warned: false,
+        _fired: false,
+      });
+    }
+
+    function spawnJumper() {
+      const p = findFreeSpot(10);
+      enemies.push({
+        type: 'jumper', x: p.x, y: p.y, size: 3, state: 'idle',
+        timer: 0.6,
+        chargeTime: 0.4,
+        jumpDist: 11.0,
+        jumpDur: 0.16,
+        charging: 0,
+        fromX: p.x, fromY: p.y, toX: p.x, toY: p.y, jumpT: 0,
+      });
+    }
+    function spawnShooter() {
+      const top = getFieldTop();
+      let x, y, ok, attempts = 0;
+      do {
+        const side = Math.floor(Math.random() * 4);
+        if (side === 0) { x = FIELD_MIN + 2 + Math.random() * (FIELD_MAX_X - FIELD_MIN - 4); y = top; }
+        else if (side === 1) { x = FIELD_MIN + 2 + Math.random() * (FIELD_MAX_X - FIELD_MIN - 4); y = FIELD_MAX_Y; }
+        else if (side === 2) { x = FIELD_MIN; y = top + 2 + Math.random() * (FIELD_MAX_Y - top - 4); }
+        else { x = FIELD_MAX_X; y = top + 2 + Math.random() * (FIELD_MAX_Y - top - 4); }
+        ok = Math.hypot(x - player.cx, y - player.cy) > 22;
+        attempts++;
+      } while (!ok && attempts < 40);
+      enemies.push({ type: 'shooter', x, y, size: 3, fireTimer: 1.0 + Math.random() * 0.5, fireInterval: 1.6 });
+    }
+    function spawnGuard() {
+      const top = getFieldTop();
+      let ox, oy, ok, attempts = 0;
+      do {
+        ox = FIELD_MIN + Math.random() * (FIELD_MAX_X - FIELD_MIN);
+        oy = top + Math.random() * (FIELD_MAX_Y - top);
+        ok = Math.hypot(ox - player.cx, oy - player.cy) > 18;
+        attempts++;
+      } while (!ok && attempts < 60);
+      enemies.push({ type: 'guard', x: ox, y: oy, size: 3, fireTimer: 1.5 + Math.random() * 1.0, fireInterval: 2.0, angleOffset: Math.random() * Math.PI * 2 });
+    }
+    function spawnTongue() {
+      const p = findFreeSpot(12);
+      enemies.push({
+        type: 'tongue', x: p.x, y: p.y, size: 3,
+        state: 'idle',
+        timer: 0.9 + Math.random() * 0.6,
+        aimTime: 0.7,
+        charging: 0,
+        tx: p.x + 1.5, ty: p.y + 1.5,
+        targetX: 0, targetY: 0,
+        dirX: 0, dirY: 0,
+        tongueLen: 0,
+        tongueSpeed: 300,
+        stickTimer: 0,
+        pullSpeed: 1.4,
+        retractTimer: 0,
+      });
+    }
+
+    function spawnBomber() {
+      const top = getFieldTop();
+      let ox = FIELD_MIN + Math.random() * (FIELD_MAX_X - FIELD_MIN);
+      let oy = top + Math.random() * (FIELD_MAX_Y - top);
+      let attempts = 0;
+      while (attempts < 30) {
+        ox = FIELD_MIN + Math.random() * (FIELD_MAX_X - FIELD_MIN);
+        oy = top + Math.random() * (FIELD_MAX_Y - top);
+        if (Math.hypot(ox - player.cx, oy - player.cy) > 10) break;
+        attempts++;
+      }
+      const a = Math.random() * Math.PI * 2;
+      const bounces = 2 + Math.floor(Math.random() * 2);
+      enemies.push({
+        type: 'bomber',
+        x: ox, y: oy,
+        vx: Math.cos(a) * 0.5,
+        vy: Math.sin(a) * 0.5,
+        size: 3,
+        bouncesLeft: bounces,
+        maxBounces: bounces,
+        flash: 0,
+      });
+    }
+
+    function spawnParticles(x, y, color) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.random() * 0.4;
+        const sp = 1.5 + Math.random() * 1.5;
+        particles.push({ x: x + 1.5, y: y + 1.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.4, color });
+      }
+    }
+
+    function clampEnemyPos(ob, x, y) {
+      const top = getFieldTop();
+      const half = ob.size / 2;
+      const cMinX = FIELD_MIN + half;
+      const cMaxX = FIELD_MAX_X + half;
+      const cMinY = top + half;
+      const cMaxY = FIELD_MAX_Y + half;
+      const cxc = Math.max(cMinX, Math.min(cMaxX, x + half));
+      const cyc = Math.max(cMinY, Math.min(cMaxY, y + half));
+      return { x: cxc - half, y: cyc - half };
+    }
+
+    function updateTongue(ob, dt) {
+      if (ob.state === 'idle') {
+        ob.timer -= dt;
+        if (ob.timer <= 0) { ob.state = 'aim'; ob.charging = 0; }
+      } else if (ob.state === 'aim') {
+        ob.charging += dt;
+        if (ob.charging >= ob.aimTime) {
+          const sx = ob.x + 1.5, sy = ob.y + 1.5;
+          const psx = player.cx + player.size / 2;
+          const psy = player.cy + player.size / 2;
+          const currDist = Math.hypot(psx - sx, psy - sy);
+          const flightTime = currDist / ob.tongueSpeed;
+          const pvx = joyX * player.speed * 60;
+          const pvy = joyY * player.speed * 60;
+          let predX = psx + pvx * flightTime;
+          let predY = psy + pvy * flightTime;
+          predX = Math.max(PLAYER_MIN_X, Math.min(PLAYER_MAX_X + player.size, predX));
+          predY = Math.max(PLAYER_MIN_Y, Math.min(PLAYER_MAX_Y + player.size, predY));
+          const dx = predX - sx, dy = predY - sy;
+          const d = Math.hypot(dx, dy) || 1;
+          ob.dirX = dx / d; ob.dirY = dy / d;
+
+          const top = getFieldTop();
+          const half = ob.size / 2;
+          const cMinX = FIELD_MIN + half;
+          const cMaxX = FIELD_MAX_X + half;
+          const cMinY = top + half;
+          const cMaxY = FIELD_MAX_Y + half;
+
+          let tMax = Infinity;
+          if (ob.dirX > 0) tMax = Math.min(tMax, (cMaxX - sx) / ob.dirX);
+          else if (ob.dirX < 0) tMax = Math.min(tMax, (cMinX - sx) / ob.dirX);
+          if (ob.dirY > 0) tMax = Math.min(tMax, (cMaxY - sy) / ob.dirY);
+          else if (ob.dirY < 0) tMax = Math.min(tMax, (cMinY - sy) / ob.dirY);
+          if (!isFinite(tMax) || tMax < 0) tMax = 0;
+
+          ob.targetX = sx + ob.dirX * tMax;
+          ob.targetY = sy + ob.dirY * tMax;
+
+          ob.state = 'shoot';
+          ob.tx = ob.x + 1.5; ob.ty = ob.y + 1.5;
+          ob.tongueLen = 0;
+          sfxTongueShoot();
+        }
+      } else if (ob.state === 'shoot') {
+        const sx = ob.x + 1.5, sy = ob.y + 1.5;
+        const totalDist = Math.hypot(ob.targetX - sx, ob.targetY - sy);
+        ob.tongueLen += ob.tongueSpeed * dt;
+        if (ob.tongueLen >= totalDist) {
+          ob.tongueLen = totalDist;
+          ob.tx = ob.targetX; ob.ty = ob.targetY;
+          ob.state = 'stuck';
+          ob.stickTimer = 0.6;
+          sfxTongueStick();
+        } else {
+          const t = ob.tongueLen / totalDist;
+          ob.tx = sx + (ob.targetX - sx) * t;
+          ob.ty = sy + (ob.targetY - sy) * t;
+        }
+        ob.tx = Math.max(TONGUE_MIN_X, Math.min(TONGUE_MAX_X, ob.tx));
+        ob.ty = Math.max(TONGUE_MIN_Y, Math.min(TONGUE_MAX_Y, ob.ty));
+      } else if (ob.state === 'stuck') {
+        ob.stickTimer -= dt;
+        const dx = ob.targetX - (ob.x + 1.5);
+        const dy = ob.targetY - (ob.y + 1.5);
+        const dist = Math.hypot(dx, dy);
+      endingInput(dist);
+        const step = Math.min(ob.pullSpeed * 60 * dt, dist);
+        if (dist <= 0.5) {
+          const p = clampEnemyPos(ob, ob.targetX - 1.5, ob.targetY - 1.5);
+          ob.x = p.x; ob.y = p.y;
+          ob.state = 'retract';
+          ob.retractTimer = 0.25;
+        } else {
+          ob.x += (dx / dist) * step;
+          ob.y += (dy / dist) * step;
+          ob.tx = ob.targetX; ob.ty = ob.targetY;
+          const p = clampEnemyPos(ob, ob.x, ob.y);
+          ob.x = p.x; ob.y = p.y;
+        }
+      } else if (ob.state === 'retract') {
+        ob.retractTimer -= dt;
+        if (ob.retractTimer <= 0) { ob.state = 'idle'; ob.timer = 0.9 + Math.random() * 0.6; }
+        const p = clampEnemyPos(ob, ob.x, ob.y);
+        ob.x = p.x; ob.y = p.y;
+      }
+    }
+
+    function fitRect(x, y, w, h, minY) {
+      const fx = Math.max(FIELD_MIN_PX, Math.min(FIELD_MAX_PX - w, x));
+      const fy = Math.max(minY, Math.min(FIELD_MAX_Y_PX - h, y));
+      return { x: fx, y: fy };
+    }
+
+    const DIGIT_FONT = {
+      '0': ['111','101','101','101','111'], '1': ['010','110','010','010','111'],
+      '2': ['111','001','111','100','111'], '3': ['111','001','111','001','111'],
+      '4': ['101','101','111','001','001'], '5': ['111','100','111','001','111'],
+      '6': ['111','100','111','101','111'], '7': ['111','001','010','010','010'],
+      '8': ['111','101','111','101','111'], '9': ['111','101','111','001','111'],
+    };
+
+    function drawDigit(d, x, y, px, color) {
+      const rows = DIGIT_FONT[String(d)];
+      if (!rows) return;
+      ctx.fillStyle = color;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (rows[r][c] === '1') ctx.fillRect(x + c * px, y + r * px, px, px);
+        }
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = '#0a140a';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#0f1f0f';
+      for (let y = 0; y < ROWS; y += 4) {
+        for (let x = 0; x < COLS; x += 4) {
+          ctx.fillRect(x * PIXEL, y * PIXEL, PIXEL, PIXEL);
+        }
+      }
+      ctx.fillStyle = '#142014';
+      for (let y = 0; y < ROWS; y += 2) {
+        for (let x = 0; x < COLS; x += 2) {
+          if ((x + y) % 4 === 0) ctx.fillRect(x * PIXEL, y * PIXEL, PIXEL, PIXEL);
+        }
+      }
+
+      for (const t of trails) {
+        const a = t.life / 1.2;
+        if (a <= 0) continue;
+        ctx.fillStyle = `rgba(74, 255, 255, ${a * 0.28})`;
+        ctx.fillRect(t.x * PIXEL, t.y * PIXEL, t.size * PIXEL, t.size * PIXEL);
+      }
+
+      // Лазеры: одноразовые — без period, просто warn → fire
+      for (const l of lasers) {
+        const phase = l.cycle;
+        const warning = phase < l.warnTime;
+        const active = phase >= l.warnTime && phase < l.warnTime + l.onTime;
+
+        if (warning) {
+          ctx.fillStyle = '#5a2a0a';
+          if (l.horizontal) {
+            for (let x = 0; x < COLS; x += 2) ctx.fillRect(x * PIXEL, l.pos * PIXEL, PIXEL, PIXEL * 1.5);
+          } else {
+            for (let y = 0; y < ROWS; y += 2) ctx.fillRect(l.pos * PIXEL, y * PIXEL, PIXEL * 1.5, PIXEL);
+          }
+        } else if (active) {
+          ctx.fillStyle = '#ff2a2a';
+          ctx.shadowColor = '#ff2a2a';
+          ctx.shadowBlur = 12;
+          if (l.horizontal) ctx.fillRect(0, l.pos * PIXEL, W, PIXEL * 1.5);
+          else ctx.fillRect(l.pos * PIXEL, 0, PIXEL * 1.5, H);
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      drawTongueLine();
+
+      for (const ob of enemies) {
+        if(['snake','splitter','wall'].includes(ob.type)) {
+          ctx.fillStyle=ob.type==='snake'?'#aaff35':ob.type==='splitter'?'#a34dff':ob.warn>0?'#75502a':'#ff9a35';
+          const rects = testRects(ob);
+          for(const [x,y,w,h] of rects) ctx.fillRect(x*PIXEL,y*PIXEL,w*PIXEL,h*PIXEL);
+          if(ob.type !== 'wall') {
+            const [x,y,w,h] = rects[0];
+            const dot = Math.min(1,w/3);
+            ctx.fillStyle = ob.type==='snake'?'#47751a':'#502080';
+            ctx.fillRect((x+(w-dot)/2)*PIXEL,(y+(h-dot)/2)*PIXEL,dot*PIXEL,dot*PIXEL);
+          }
+          continue;
+        }
+        const sz = ob.size * PIXEL;
+        const fieldTopPx = getFieldTopPx();
+        const mainFit = fitRect(ob.x * PIXEL, ob.y * PIXEL, sz, sz, fieldTopPx);
+        const ox = mainFit.x;
+        const oy = mainFit.y;
+
+        let main, dark;
+        if (ob.type === 'bouncer') { main = '#ff6a2a'; dark = '#a03a10'; }
+        else if (ob.type === 'chaser') { main = '#c04aff'; dark = '#7a1aa0'; }
+        else if (ob.type === 'shooter') { main = '#ff9a2a'; dark = '#a05a10'; }
+        else if (ob.type === 'guard') { main = '#4aaaff'; dark = '#1a5a9a'; }
+        else if (ob.type === 'bomber') {
+          if (ob.flash > 0) { main = '#ffffff'; dark = '#fff2a0'; }
+          else { main = '#ffdd22'; dark = '#a08a00'; }
+        }
+        else if (ob.type === 'tongue') {
+          if (ob.state === 'aim') {
+            const blink = Math.floor(ob.charging * 20) % 2 === 0;
+            main = blink ? '#ff5a9a' : '#a03a6a';
+            dark = '#5a1a3a';
+          } else { main = '#ff5a9a'; dark = '#a03a6a'; }
+        }
+        else if (ob.type === 'jumper') {
+          if (ob.state === 'charge') {
+            const blink = Math.floor(ob.charging * 30) % 2 === 0;
+            main = blink ? '#5aff5a' : '#0a7a0a';
+            dark = '#0a3a0a';
+          } else if (ob.state === 'jump') {
+            main = '#baffba';
+            dark = '#3aff3a';
+          } else { main = '#5aff5a'; dark = '#0a7a0a'; }
+        }
+        else { main = '#8a8a8a'; dark = '#5a5a5a'; }
+
+        ctx.fillStyle = main;
+        ctx.fillRect(ox, oy, sz, sz);
+        ctx.fillStyle = dark;
+        ctx.fillRect(ox + PIXEL, oy + PIXEL, PIXEL, PIXEL);
+        ctx.fillRect(ox + sz - PIXEL * 2, oy + sz - PIXEL * 2, PIXEL, PIXEL);
+
+        if (ob.type === 'guard') {
+          ctx.fillStyle = '#bfffff';
+          ctx.fillRect(ox + PIXEL, oy + PIXEL, PIXEL, PIXEL);
+          if (ob.fireTimer < 0.5) {
+            const blink = Math.floor(ob.fireTimer * 20) % 2 === 0;
+            if (blink) {
+              if (ox - PIXEL >= FIELD_MIN_PX && oy - PIXEL >= fieldTopPx &&
+                  ox + sz + PIXEL <= FIELD_MAX_PX && oy + sz + PIXEL <= FIELD_MAX_Y_PX) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(ox - PIXEL, oy - PIXEL, sz + PIXEL * 2, PIXEL);
+                ctx.fillRect(ox - PIXEL, oy + sz, sz + PIXEL * 2, PIXEL);
+                ctx.fillRect(ox - PIXEL, oy - PIXEL, PIXEL, sz + PIXEL * 2);
+                ctx.fillRect(ox + sz, oy - PIXEL, PIXEL, sz + PIXEL * 2);
+              } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(ox, oy, sz, PIXEL);
+                ctx.fillRect(ox, oy + sz - PIXEL, sz, PIXEL);
+                ctx.fillRect(ox, oy, PIXEL, sz);
+                ctx.fillRect(ox + sz - PIXEL, oy, PIXEL, sz);
+              }
+            }
+          }
+        }
+        if (ob.type === 'tongue') {
+          ctx.fillStyle = ob.state === 'aim' ? '#ffffff' : '#ffe0ff';
+          ctx.fillRect(ox + PIXEL, oy + PIXEL, PIXEL, PIXEL);
+        }
+        if (ob.type === 'shooter') {
+          ctx.fillStyle = '#ffdd88';
+          const dx = (player.cx + 1) - (ob.x + 1.5);
+          const dy = (player.cy + 1) - (ob.y + 1.5);
+          const ang = Math.atan2(dy, dx);
+          const bx = ob.x + 1.5 + Math.cos(ang) * 1.8;
+          const by = ob.y + 1.5 + Math.sin(ang) * 1.8;
+          const bp = fitRect(bx * PIXEL, by * PIXEL, PIXEL, PIXEL, fieldTopPx);
+          ctx.fillRect(bp.x, bp.y, PIXEL, PIXEL);
+        }
+        if (ob.type === 'jumper' && ob.state === 'jump') {
+          const jp = fitRect((ob.x + 1) * PIXEL - PIXEL, (ob.y + 1) * PIXEL - PIXEL, PIXEL * 2, PIXEL * 2, fieldTopPx);
+          ctx.fillStyle = '#baffba';
+          ctx.fillRect(jp.x, jp.y, PIXEL * 2, PIXEL * 2);
+        }
+        if (ob.type === 'bomber') {
+          const px = Math.max(1, Math.floor(PIXEL / 2));
+          const numStr = String(ob.bouncesLeft);
+          const numW = numStr.length * 3 * px + (numStr.length - 1) * px;
+          const numH = 5 * px;
+          const startX = ox + Math.floor((sz - numW) / 2);
+          const startY = oy + Math.floor((sz - numH) / 2);
+          const numColor = ob.bouncesLeft <= 1 ? '#ff3030' : '#000000';
+          for (let i = 0; i < numStr.length; i++) {
+            drawDigit(numStr[i], startX + i * (3 * px + px), startY, px, numColor);
+          }
+        }
+      }
+
+      for (const b of bullets) {
+        ctx.fillStyle = b.color || '#ffcc44';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 6;
+        ctx.fillRect(Math.floor(b.x) * PIXEL, Math.floor(b.y) * PIXEL, PIXEL, PIXEL);
+        ctx.shadowBlur = 0;
+      }
+
+      for (const p of powerups) {
+        const px = Math.floor(p.x) * PIXEL;
+        const py = Math.floor(p.y) * PIXEL;
+        const sz = 3 * PIXEL;
+        const blink = Math.floor(p.life * 6) % 2 === 0;
+        if (!blink) continue;
+        let main, glow;
+        if (p.type === 'shield') { main = '#4affff'; glow = '#0a4a4a'; }
+        else if (p.type === 'slow') { main = '#4a8aff'; glow = '#0a2a4a'; }
+        else { main = '#5aff5a'; glow = '#0a4a0a'; }
+        ctx.fillStyle = glow;
+        ctx.fillRect(px - PIXEL, py - PIXEL, sz + PIXEL * 2, sz + PIXEL * 2);
+        ctx.fillStyle = main;
+        const u = PIXEL, s = sz;
+        if (p.type === 'shield') {
+          ctx.fillRect(px + u, py, u, s);
+          ctx.fillRect(px + u, py + u, s - u, u);
+        } else if (p.type === 'slow') {
+          ctx.fillRect(px, py, s, u);
+          ctx.fillRect(px + u, py, u, s);
+        } else {
+          ctx.fillRect(px, py + s - u, s, u);
+          ctx.fillRect(px + u, py, u, s);
+        }
+      }
+
+      for (const part of particles) {
+        const a = part.life / 0.5;
+        if (a <= 0) continue;
+        const r = parseInt(part.color.slice(1, 3), 16);
+        const g = parseInt(part.color.slice(3, 5), 16);
+        const b = parseInt(part.color.slice(5, 7), 16);
+        ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+        ctx.fillRect(Math.floor(part.x) * PIXEL, Math.floor(part.y) * PIXEL, PIXEL, PIXEL);
+      }
+
+      const px = Math.floor(player.cx) * PIXEL;
+      const py = Math.floor(player.cy) * PIXEL;
+      const sz = player.size * PIXEL;
+
+      if (gameOver) {
+        ctx.fillStyle = '#ff2a2a';
+        ctx.fillRect(px - PIXEL, py - PIXEL, sz + PIXEL * 2, sz + PIXEL * 2);
+        ctx.fillStyle = '#ff8a8a';
+        ctx.fillRect(px, py, sz, sz);
+      } else {
+        if (godMode) {
+          const blink = Math.floor(performance.now() / 100) % 2 === 0;
+          ctx.fillStyle = blink ? '#4a4a0a' : '#2a4a0a';
+          ctx.fillRect(px - PIXEL, py - PIXEL, sz + PIXEL * 2, sz + PIXEL * 2);
+          ctx.fillStyle = blink ? '#ffdd44' : '#5aff5a';
+          ctx.fillRect(px, py, sz, sz);
+        } else {
+          ctx.fillStyle = shieldTime > 0 ? '#0a4a4a' : '#1a4a1a';
+          ctx.fillRect(px - PIXEL, py - PIXEL, sz + PIXEL * 2, sz + PIXEL * 2);
+          ctx.fillStyle = shieldTime > 0 ? '#4affff' : '#5aff5a';
+          ctx.fillRect(px, py, sz, sz);
+        }
+      }
+
+      ctx.strokeStyle = '#1f3f1f';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, W - 2, H - 2);
+
+      ctx.fillStyle = '#2a5a2a';
+      const cs = PIXEL * 2;
+      ctx.fillRect(0, 0, cs, PIXEL); ctx.fillRect(0, 0, PIXEL, cs);
+      ctx.fillRect(W - cs, 0, cs, PIXEL); ctx.fillRect(W - PIXEL, 0, PIXEL, cs);
+      ctx.fillRect(0, H - PIXEL, cs, PIXEL); ctx.fillRect(0, H - cs, PIXEL, cs);
+      ctx.fillRect(W - cs, H - PIXEL, cs, PIXEL); ctx.fillRect(W - PIXEL, H - cs, PIXEL, cs);
+
+      if (victory && WAVES[wave-1]?.name === 'THE END') {
+        const fade = Math.max(0, Math.min(1, (endingTime - 2.5) / 3));
+        ctx.fillStyle = `rgba(0,0,0,${fade*fade*(3-2*fade)})`;
+        ctx.fillRect(0,0,W,H);
+        if (endingTime >= 5.5) {
+          const text=endingTexts[endingPage];
+          const shown=text.slice(0,Math.floor(pageTime/.075));
+          drawText(shown,W/2,endingPage===1?8:H/2-6,endingPage===3?'#5aff5a':'#ffffff',12,false,'center');
+          if(endingPage===1 && pageTime>=typingDuration()+.25){
+            const progress=deaths?Math.min(1,(pageTime-typingDuration()-.25)/countDuration()):1;
+            drawText(String(Math.floor(deaths*progress)),W/2,25,'#ffffff',20,false,'center');
+            const q=pageTime-typingDuration()-.25-countDuration();
+            if(q>=0)drawText('Who did you die from?'.slice(0,Math.floor(q/.075)),W/2,51,'#fff',10,false,'center');
+            const r=q-.075*24;
+            if(r>=0)deathTypes.forEach((type,i)=>{const label=type[0].toUpperCase()+type.slice(1)+': '+deathCounts[type];drawText(label.slice(0,Math.floor(r/.075)),W/2,68+i*15,'#fff',11,false,'center');});
+          }
+          if(retryTime>=0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,retryTime/1.2)})`;ctx.fillRect(0,0,W,H);}
+        }
+      } else drawHUD();
+    }
+
+    function drawTongueLine() {
+      for (const ob of enemies) {
+        if (ob.type !== 'tongue') continue;
+        if (ob.state === 'idle' || ob.state === 'aim') continue;
+
+        const sx = (ob.x + 1.5) * PIXEL;
+        const sy = (ob.y + 1.5) * PIXEL;
+        const ex = ob.tx * PIXEL;
+        const ey = ob.ty * PIXEL;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(2, 2, W - 4, H - 4);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(255, 90, 154, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawText(text, x, y, color, size = 12, glow = false, align = 'left') {
+      ctx.save();
+      ctx.font = `${size}px "${FONT_NAME}"`;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = align;
+      ctx.fillStyle = color;
+      if (glow) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 6;
+      }
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawHUD() {
+      drawText(wave === 21 ? 'BONUS' : `W${wave}/20`, 6, 6, '#5aff5a', 12, true);
+
+      if (godMode) drawText('GOD', 54, 6, '#ffdd44', 12, true);
+
+      if (waveActive) {
+        const sec = Math.ceil(waveTimeLeft);
+        drawText(`${sec}`, W - 6, 6, sec <= 5 ? '#ff6a2a' : '#5aff5a', 12, sec <= 5, 'right');
+      }
+
+      let hudY = H - 16;
+      if (shieldTime > 0) {
+        ctx.fillStyle = '#4affff';
+        ctx.fillRect(6, hudY, 6, 6);
+        drawText(`${Math.ceil(shieldTime)}`, 16, hudY, '#4affff', 11);
+        hudY -= 14;
+      }
+      if (slowTime > 0) {
+        ctx.fillStyle = '#4a8aff';
+        ctx.fillRect(6, hudY, 6, 6);
+        drawText(`${Math.ceil(slowTime)}`, 16, hudY, '#4a8aff', 11);
+        hudY -= 14;
+      }
+      if (magnetTime > 0) {
+        ctx.fillStyle = '#5aff5a';
+        ctx.fillRect(6, hudY, 6, 6);
+        drawText(`${Math.ceil(magnetTime)}`, 16, hudY, '#5aff5a', 11);
+        hudY -= 14;
+      }
+
+      if (waveBannerTimer > 0 && !gameOver && wave <= WAVES.length) {
+        const cfg = WAVES[wave - 1];
+        if (cfg) drawText(cfg.name || `WAVE ${wave}`, W / 2, H / 2 - 10, '#5aff5a', 13, true, 'center');
+      }
+
+      if (awaitingInput && !gameOver) {
+        drawText('TOUCH JOYSTICK', W / 2, H / 2 + 4, '#4affff', 10, true, 'center');
+        drawText('TO START', W / 2, H / 2 + 18, '#4affff', 10, false, 'center');
+      }
+
+      if (victory) {
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(0, 0, W, H);
+        drawText('VICTORY', W / 2, H / 2 - 20, '#5aff5a', 26, true, 'center');
+        drawText('ALL WAVES CLEARED', W / 2, H / 2 + 8, '#ffffff', 11, false, 'center');
+        drawText('PRESS ANY', W / 2, H / 2 + 32, '#2a5a2a', 9, false, 'center');
+      }
+
+      if (gameOver) {
+        ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(0,0,W,H);
+        drawText('TAP TO RETRY',W/2,H/2-6,'#ffffff',12,false,'center');
+      }
+    }
+
+    function rectsTouch(aL, aR, aT, aB, bL, bR, bT, bB) {
+      return aR >= bL && aL <= bR && aB >= bT && aT <= bB;
+    }
+    function playerHitbox() {
+      return { l: player.cx, r: player.cx + player.size, t: player.cy, b: player.cy + player.size };
+    }
+    function handleHit(source) {
+      if (godMode || gameOver || victory) return;
+      if (shieldTime > 0) return;
+      deaths++;
+      deathCounts[source]++;
+      gameOver = true;
+      sfxDeath();
+    }
+
+    function explodeBomber(ob, i) {
+      const cx = ob.x + ob.size / 2;
+      const cy = ob.y + ob.size / 2;
+      const numBullets = 8;
+      for (let k = 0; k < numBullets; k++) {
+        const a = (k / numBullets) * Math.PI * 2;
+        bullets.push({ x: cx, y: cy, vx: Math.cos(a) * 0.5, vy: Math.sin(a) * 0.5, life: 3.5, source:'bomber', color: '#ffdd44' });
+      }
+      for (let k = 0; k < 10; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * 2;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 0.5 + Math.random() * 0.3,
+          color: Math.random() < 0.5 ? '#ffffff' : '#ffdd44'
+        });
+      }
+      sfxBomberBoom();
+      const ph = playerHitbox();
+      if (rectsTouch(ph.l, ph.r, ph.t, ph.b,
+          ob.x - 0.5, ob.x + ob.size + 0.5,
+          ob.y - 0.5, ob.y + ob.size + 0.5)) {
+        handleHit('bomber');
+      }
+      enemies.splice(i, 1);
+    }
+
+    // Predictive dodge controller: no teleportation or immunity.
+    let aiMode=false, aiClock=0, aiDir=0, aiAge=0;
+    const aiDirs=[[0,0],...Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)])];
+    const aiBtn=document.getElementById('aiModeBtn');
+    aiBtn.addEventListener('click',()=>{aiMode=!aiMode;aiBtn.textContent='ИИ: '+(aiMode?'ВКЛ':'ВЫКЛ');aiBtn.classList.toggle('on',aiMode);resetJoystick();aiClock=0;aiDir=0;});
+    function aiClamp(v,a,b){return Math.max(a,Math.min(b,v));}
+    function aiBounce(v,lo,hi){const d=hi-lo;let z=((v-lo)%(2*d)+2*d)%(2*d);return lo+(z>d?2*d-z:z);}
+    function aiHazards(t,slow){
+      const r=[], f=t*60*slow;
+      const add=(x,y,w,h)=>r.push([x,y,x+w,y+h]);
+      for(const b of bullets) if(b.life>t) add(b.x+b.vx*f,b.y+b.vy*f,1,1);
+      // Lasers are evaluated continuously by aiLaserCost, not at sample endpoints.
+      for(const o of enemies){
+        if(o.type==='wall')continue;
+        let x=o.x,y=o.y,sz=o.size;
+        if(o.vx!==undefined){const max=['snake','splitter'].includes(o.type)?64.5-sz:FIELD_MAX_X; x=aiBounce(x+o.vx*f,.5,max);y=aiBounce(y+o.vy*f,.5,max);}
+        if(o.type==='chaser'){const dx=player.cx+1-x-1.5,dy=player.cy+1-y-1.5,d=Math.hypot(dx,dy)||1;x+=dx/d*Math.min(d,o.chaseSpeed*f);y+=dy/d*Math.min(d,o.chaseSpeed*f);}
+        if(o.type==='jumper'&&o.state==='jump'){const q=Math.min(1,(o.jumpT+t*slow)/o.jumpDur);x=o.fromX+(o.toX-o.fromX)*q;y=o.fromY+(o.toY-o.fromY)*q;}
+        if(o.type==='tongue'&&o.state==='stuck'){const dx=o.targetX-x-1.5,dy=o.targetY-y-1.5,d=Math.hypot(dx,dy)||1;x+=dx/d*Math.min(d,o.pullSpeed*f);y+=dy/d*Math.min(d,o.pullSpeed*f);}
+        add(x,y,sz,sz);
+        if(o.type==='snake'){for(let j=1;j<=3;j++){const lag=j*3/.55/60/slow;if(t<lag){const a=testRects(o)[j];add(...a);}else{const q=(t-lag)*60*slow;add(aiBounce(o.x+o.vx*q,.5,61.5),aiBounce(o.y+o.vy*q,.5,61.5),3,3);}}}
+        if(o.type==='bomber'&&o.bouncesLeft<=1){const tx=o.vx>0?(FIELD_MAX_X-o.x)/o.vx:(.5-o.x)/o.vx,ty=o.vy>0?(FIELD_MAX_Y-o.y)/o.vy:(.5-o.y)/o.vy,hit=Math.min(tx,ty);if(hit>=0&&f>=hit){for(let k=0;k<8;k++){const a=k*Math.PI/4;add(o.x+o.vx*hit+1.5+Math.cos(a)*.5*(f-hit),o.y+o.vy*hit+1.5+Math.sin(a)*.5*(f-hit),1,1);}}}
+        if(o.type==='guard'&&t*slow>=o.fireTimer){for(let k=0;k<6;k++){const a=o.angleOffset+k*Math.PI/3,q=(t*slow-o.fireTimer)*60*.45;add(x+1.5+Math.cos(a)*q,y+1.5+Math.sin(a)*q,1,1);}}
+      }return r;
+    }
+    // Continuous wall sweep: compare relative motion over each interval,
+    // including the warning-to-active transition and the full player square.
+    function aiWallCost(w,x0,y0,x1,y1,t0,t1,slow,speed){
+      const delay=Math.max(0,w.warn)/slow, rate=(w.rate??38)*slow;
+      let end=delay+(67-w.travel)/rate;
+      const front=w.side===3?heartFront():null;
+      if(front){const fr=(front.rate??38)*slow;end=Math.min(end,Math.max(delay,(61-w.travel-front.travel+rate*delay)/(rate+fr)));}
+      const lo=Math.max(t0,delay), hi=Math.min(t1,end);
+      const axis=w.side<2, sign=w.side%2===0?1:-1;
+      const pos=t=>{const q=w.travel+Math.max(0,t-delay)*rate;return sign===1?q:63-q;};
+      const lerp=(a,b,t)=>a+(b-a)*(t-t0)/(t1-t0);
+      let cost=0;
+      if(hi>=lo){
+        const rel=t=>lerp(axis?x0:y0,axis?x1:y1,t)-pos(t);
+        const r0=rel(lo),r1=rel(hi),dr=r1-r0;
+        let u=0,v=1;
+        if(Math.abs(dr)<1e-9){if(r0>2||r0< -player.size)u=2;}
+        else {const a=(-player.size-r0)/dr,b=(2-r0)/dr;u=Math.max(0,Math.min(a,b));v=Math.min(1,Math.max(a,b));}
+        if(u<=v){
+          const cross=t=>lerp(axis?y0:x0,axis?y1:x1,t);
+          const c0=cross(lo+(hi-lo)*u),c1=cross(lo+(hi-lo)*v);
+          const gap=w.gaps?Math.max(-65,...w.gaps.map(([l,r])=>Math.min(Math.min(c0,c1)-l,r-player.size-Math.max(c0,c1)))):Math.min(Math.min(c0,c1)-w.start,w.start+w.gap-player.size-Math.max(c0,c1));
+          if(gap<0)cost+=1800+Math.min(30,-gap)*45;
+          else cost+=Math.max(0,2-gap)*5;
+        }
+      }
+      // Guide toward a reachable opening before it enters the short search horizon.
+      if(t1<end&&!w.gaps){
+        const along=axis?x1:y1, cross=axis?y1:x1;
+        const ahead=sign===1?along-pos(t1)-2:pos(t1)-along-player.size;
+        if(ahead>=-4){
+          const eta=Math.max(0,delay-t1)+Math.max(0,ahead)/rate;
+          const miss=Math.max(0,w.start+1-cross,cross-(w.start+w.gap-player.size-1));
+          cost+=miss*(.35+1.4/(eta+.35))+Math.max(0,miss-speed*eta*.85)*8;
+        }
+      }
+      return cost;
+    }
+    function aiLaserCost(l,x0,y0,x1,y1,t0,t1,slow){
+      const start=(l.warnTime-l.cycle)/slow, end=(l.warnTime+l.onTime-l.cycle)/slow;
+      const lo=Math.max(t0,start-.045), hi=Math.min(t1,end+.09);
+      if(hi<lo)return 0;
+      const a=l.horizontal?y0:x0,b=l.horizontal?y1:x1;
+      const at=t=>a+(b-a)*(t-t0)/(t1-t0);
+      const p=at(lo),q=at(hi), low=Math.min(p,q),high=Math.max(p,q);
+      const gap=Math.max(l.pos-high-player.size,low-l.pos-1.5);
+      if(gap<=0)return 12000+Math.max(0,-gap)*100;
+      return Math.max(0,2.5-gap)**2*12;
+    }
+    function aiDrive(dt,slow){
+      if(!aiMode)return;
+      aiClock-=dt;aiAge+=dt;
+      if(aiClock<=0){
+        aiClock=.065;
+        const step=.15, sub=2, horizon=10, speed=player.speed*60;
+        const walls=enemies.filter(o=>o.type==='wall');
+        const elapsed=WAVE_DURATION-waveTimeLeft;
+        for(const w of wallQueue){const delay=w.due-elapsed;if(delay<=2)walls.push({...w,travel:0,warn:w.warn+Math.max(0,delay)*slow});}
+        const reach=speed*step*horizon+8;
+        const hazards=Array.from({length:horizon*sub},(_,i)=>aiHazards((i+1)*step/sub,slow).filter(([l,t,r,b])=>r>=player.cx-reach&&l<=player.cx+reach&&b>=player.cy-reach&&t<=player.cy+reach));
+        let beam=[{x:player.cx,y:player.cy,d:aiDir,first:aiDir,cost:0}];
+        for(let k=0;k<horizon;k++){
+          const next=[];
+          for(const n of beam)for(let d=0;d<aiDirs.length;d++){
+            const [vx,vy]=aiDirs[d];let x=n.x,y=n.y,cost=n.cost+(d!==n.d?(k===0&&aiAge<.35?2.8:1.0):0)+(d? .12:0);
+            for(let j=0;j<sub;j++){
+              const oldX=x,oldY=y;
+              x=aiClamp(x+vx*speed*step/sub,PLAYER_MIN_X,PLAYER_MAX_X);y=aiClamp(y+vy*speed*step/sub,getFieldTop(),PLAYER_MAX_Y);
+              const t0=(k*sub+j)*step/sub,t1=t0+step/sub;
+              for(const l of lasers)cost+=aiLaserCost(l,oldX,oldY,x,y,t0,t1,slow);
+              for(const w of walls)cost+=aiWallCost(w,oldX,oldY,x,y,t0,t1,slow,speed);
+              let clearance=12;
+              for(const rect of hazards[k*sub+j]){const l=rect[0],t=rect[1],r=rect[2],b=rect[3];const dx=Math.max(l-x-player.size,x-r),dy=Math.max(t-y-player.size,y-b);const gap=Math.max(dx,dy);clearance=Math.min(clearance,gap);}
+              const edge=Math.min(x-PLAYER_MIN_X,PLAYER_MAX_X-x,y-getFieldTop(),PLAYER_MAX_Y-y);
+              cost+=Math.max(0,9-edge)*.22;
+              if(d && clearance>5 && edge>5)cost-=.18;
+              if(clearance<=0)cost+=500+Math.min(10,-clearance)*20+(horizon-k)*30;else cost+=Math.max(0,4-clearance)**2*.45;
+            }
+            next.push({x,y,d,first:k===0?d:n.first,cost});
+          }
+          next.sort((a,b)=>a.cost-b.cost);const seen=new Set();beam=[];for(const n of next){const key=Math.round(n.x/2)+','+Math.round(n.y/2)+','+n.d;if(seen.has(key))continue;seen.add(key);beam.push(n);if(beam.length>=12)break;}
+        }
+        const d=beam[0].first;if(d!==aiDir){aiDir=d;aiAge=0;}
+      }
+      updateStick(aiDirs[aiDir][0]*MAX_RADIUS,aiDirs[aiDir][1]*MAX_RADIUS);
+      if(awaitingInput){awaitingInput=false;waveStarted=true;}
+    }
+    function update(dt) {
+      if (gameOver || victory) return;
+
+      if (shieldTime > 0) { shieldTime -= dt; if (shieldTime < 0) shieldTime = 0; }
+      if (slowTime > 0) slowTime -= dt;
+      if (magnetTime > 0) magnetTime -= dt;
+
+      const slowFactor = slowTime > 0 ? 0.35 : 1;
+      const fieldTop = getFieldTop();
+      if(aiMode && waveActive) aiDrive(dt,slowFactor);
+
+      if (waveStarted && joyActive && (joyX !== 0 || joyY !== 0)) {
+        player.cx += joyX * player.speed * (aiMode?dt*60:1);
+        player.cy += joyY * player.speed * (aiMode?dt*60:1);
+      }
+      player.cx = Math.max(PLAYER_MIN_X, Math.min(PLAYER_MAX_X, player.cx));
+      player.cy = Math.max(fieldTop, Math.min(PLAYER_MAX_Y, player.cy));
+
+      if (shieldTime > 0) {
+        trailTimer -= dt;
+        if (trailTimer <= 0) {
+          trails.push({ x: player.cx, y: player.cy, size: player.size, life: 1.2 });
+          trailTimer = 0.06;
+        }
+      }
+      for (let i = trails.length - 1; i >= 0; i--) {
+        trails[i].life -= dt;
+        if (trails[i].life <= 0) trails.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt * 10;
+        p.y += p.vy * dt * 10;
+        p.vx *= 0.9;
+        p.vy *= 0.9;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      if (waveActive) {
+        if (awaitingInput) {
+          if (joyActive) { awaitingInput = false; waveStarted = true; }
+        } else if (waveStarted) {
+          waveTimeLeft -= dt;
+          if (waveBannerTimer > 0) waveBannerTimer -= dt;
+          waveProgress = 1 - (waveTimeLeft / WAVE_DURATION);
+
+          for(let j=wallQueue.length-1;j>=0;j--)if(wallQueue[j].due<=WAVE_DURATION-waveTimeLeft){spawnTestEnemy("wall",wallQueue[j]);wallQueue.splice(j,1);}
+          const cfg = WAVES[wave - 1];
+          if (cfg) {
+            const spawns = cfg.spawns || [];
+            if (!cfg._spawned) cfg._spawned = spawns.map(() => false);
+            for (let i = 0; i < spawns.length; i++) {
+              if (!cfg._spawned[i] && waveProgress >= spawns[i].at) {
+                cfg._spawned[i] = true;
+                for (let k = 0; k < (spawns[i].count || 1); k++) spawnByType(spawns[i].type, spawns[i]);
+              }
+            }
+          }
+
+          if (waveTimeLeft <= 0) {
+            markCleared(wave);
+            waveActive = false;
+            waveStarted = false;
+            waveTransitionTimer = 1.5;
+            if(wave===WAVES.length && WAVES[wave-1].name==='THE END'){const front=heartFront();if(front)for(let i=enemies.length-1;i>=0;i--){const w=enemies[i];if(w.type==='wall'&&w.side===3&&w.warn<=0&&63-w.travel<=front.travel+2)enemies.splice(i,1);}victory=true;sfxWin();}
+          }
+        }
+      } else if (!gameOver) {
+        waveTransitionTimer -= dt;
+        if (waveTransitionTimer <= 0) startWave(wave + 1);
+      }
+
+      if (magnetTime > 0) {
+        for (const p of powerups) {
+          const dx = (player.cx + 1) - (p.x + 1.5);
+          const dy = (player.cy + 1) - (p.y + 1.5);
+          const d = Math.hypot(dx, dy);
+          if (d > 0.1) {
+            p.x += (dx / d) * 0.20;
+            p.y += (dy / d) * 0.20;
+          }
+        }
+      }
+
+      const ph = playerHitbox();
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const p = powerups[i];
+        p.life -= dt;
+        if (p.life <= 0) { powerups.splice(i, 1); continue; }
+        if (rectsTouch(ph.l, ph.r, ph.t, ph.b, p.x, p.x + 3, p.y, p.y + 3)) {
+          if (p.type === 'shield') { shieldTime = 4; spawnParticles(p.x, p.y, '#4affff'); sfxPickup(); }
+          else if (p.type === 'slow') { slowTime = 4; spawnParticles(p.x, p.y, '#4a8aff'); sfxSlow(); }
+          else { magnetTime = 4; spawnParticles(p.x, p.y, '#5aff5a'); sfxMagnet(); }
+          powerups.splice(i, 1);
+        }
+      }
+
+      if (waveStarted) {
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const ob = enemies[i];
+          if (['snake','splitter','wall'].includes(ob.type)) {updateTestEnemy(ob,i,dt,slowFactor);continue;}
+          if (ob.type === 'bouncer') {
+            ob.x += ob.vx * slowFactor;
+            ob.y += ob.vy * slowFactor;
+            if (ob.x < FIELD_MIN) { ob.x = FIELD_MIN; ob.vx = Math.abs(ob.vx); }
+            else if (ob.x > FIELD_MAX_X) { ob.x = FIELD_MAX_X; ob.vx = -Math.abs(ob.vx); }
+            if (ob.y < fieldTop) { ob.y = fieldTop; ob.vy = Math.abs(ob.vy); }
+            else if (ob.y > FIELD_MAX_Y) { ob.y = FIELD_MAX_Y; ob.vy = -Math.abs(ob.vy); }
+          } else if (ob.type === 'bomber') {
+            if (ob.flash > 0) ob.flash -= dt;
+            ob.x += ob.vx * slowFactor;
+            ob.y += ob.vy * slowFactor;
+            let bounced = false;
+            if (ob.x < FIELD_MIN) { ob.x = FIELD_MIN; ob.vx = Math.abs(ob.vx); bounced = true; }
+            else if (ob.x > FIELD_MAX_X) { ob.x = FIELD_MAX_X; ob.vx = -Math.abs(ob.vx); bounced = true; }
+            if (ob.y < fieldTop) { ob.y = fieldTop; ob.vy = Math.abs(ob.vy); bounced = true; }
+            else if (ob.y > FIELD_MAX_Y) { ob.y = FIELD_MAX_Y; ob.vy = -Math.abs(ob.vy); bounced = true; }
+
+            if (bounced) {
+              ob.bouncesLeft--;
+              ob.flash = 0.12;
+              if (ob.bouncesLeft <= 0) {
+                explodeBomber(ob, i);
+                continue;
+              } else sfxBomberBounce();
+            }
+          } else if (ob.type === 'chaser') {
+            const dx = (player.cx + 1) - (ob.x + 1.5);
+            const dy = (player.cy + 1) - (ob.y + 1.5);
+            const d = Math.hypot(dx, dy);
+            if (d > 0.5) {
+              ob.x += (dx / d) * ob.chaseSpeed * slowFactor;
+              ob.y += (dy / d) * ob.chaseSpeed * slowFactor;
+            }
+          } else if (ob.type === 'shooter') {
+            ob.fireTimer -= dt * slowFactor;
+            if (ob.fireTimer <= 0) {
+              ob.fireTimer = ob.fireInterval;
+              const dx = (player.cx + 1) - (ob.x + 1.5);
+              const dy = (player.cy + 1) - (ob.y + 1.5);
+              const d = Math.hypot(dx, dy) || 1;
+              bullets.push({ x: ob.x + 1.5, y: ob.y + 1.5, vx: (dx / d) * 0.55, vy: (dy / d) * 0.55, life: 10, source:'shooter', color: '#ffcc44' });
+              sfxShooterFire();
+            }
+          } else if (ob.type === 'guard') {
+            ob.fireTimer -= dt * slowFactor;
+            if (ob.fireTimer <= 0) {
+              ob.fireTimer = ob.fireInterval;
+              for (let k = 0; k < 6; k++) {
+                const a = ob.angleOffset + (k / 6) * Math.PI * 2;
+                bullets.push({ x: ob.x + 1.5, y: ob.y + 1.5, vx: Math.cos(a) * 0.45, vy: Math.sin(a) * 0.45, life: 3.5, source:'guard', color: '#4affff' });
+              }
+              sfxGuardShot();
+            }
+          } else if (ob.type === 'jumper') {
+            if (ob.state === 'idle') {
+              ob.timer -= dt * slowFactor;
+              if (ob.timer <= 0) {
+                ob.state = 'charge';
+                ob.charging = 0;
+              }
+            } else if (ob.state === 'charge') {
+              ob.charging += dt * slowFactor;
+              if (ob.charging >= ob.chargeTime) {
+                const startX = ob.x, startY = ob.y;
+                const psx = player.cx + player.size / 2;
+                const psy = player.cy + player.size / 2;
+                const flightTime = ob.jumpDur;
+                const pvx = joyX * player.speed * 60;
+                const pvy = joyY * player.speed * 60;
+                let predX = psx + pvx * flightTime;
+                let predY = psy + pvy * flightTime;
+                predX = Math.max(PLAYER_MIN_X, Math.min(PLAYER_MAX_X + player.size, predX));
+                predY = Math.max(PLAYER_MIN_Y, Math.min(PLAYER_MAX_Y + player.size, predY));
+                const dx = predX - (startX + 1.5);
+                const dy = predY - (startY + 1.5);
+                const d = Math.hypot(dx, dy) || 1;
+                const jump = Math.min(ob.jumpDist, d);
+                ob.fromX = startX; ob.fromY = startY;
+                ob.toX = Math.max(FIELD_MIN, Math.min(FIELD_MAX_X, startX + (dx / d) * jump));
+                ob.toY = Math.max(fieldTop, Math.min(FIELD_MAX_Y, startY + (dy / d) * jump));
+                ob.state = 'jump';
+                ob.jumpT = 0;
+                sfxJump();
+              }
+            } else if (ob.state === 'jump') {
+              ob.jumpT += dt * slowFactor;
+              const t = Math.min(1, ob.jumpT / ob.jumpDur);
+              ob.x = ob.fromX + (ob.toX - ob.fromX) * t;
+              ob.y = ob.fromY + (ob.toY - ob.fromY) * t;
+              if (t >= 1) { ob.state = 'idle'; ob.timer = 0.5 + Math.random() * 0.4; }
+            }
+          } else if (ob.type === 'tongue') {
+            updateTongue(ob, dt * slowFactor);
+          }
+        }
+
+        for (const ob of enemies) {
+          if (['snake','splitter','wall'].includes(ob.type)) continue;
+          const p = clampEnemyPos(ob, ob.x, ob.y);
+          ob.x = p.x; ob.y = p.y;
+        }
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.x += b.vx * slowFactor;
+          b.y += b.vy * slowFactor;
+          b.life -= dt;
+          if (b.life <= 0 || b.x < -2 || b.x > COLS + 2 || b.y < -2 || b.y > ROWS + 2) {
+            bullets.splice(i, 1);
+            continue;
+          }
+          if (rectsTouch(ph.l, ph.r, ph.t, ph.b, b.x, b.x + 1, b.y, b.y + 1)) {
+            handleHit(b.source);
+            bullets.splice(i, 1);
+          }
+        }
+
+        // ===== ЛАЗЕРЫ: одноразовые, после fire удаляются =====
+        for (let i = lasers.length - 1; i >= 0; i--) {
+          const l = lasers[i];
+          l.cycle += dt * slowFactor;
+          const phase = l.cycle;
+          const active = phase >= l.warnTime && phase < l.warnTime + l.onTime;
+
+          if (active) {
+            if (!l._fired) { l._fired = true; sfxLaserFire(); }
+            let hit = false;
+            if (l.horizontal) {
+              if (ph.b >= l.pos && ph.t <= l.pos + 1.5) hit = true;
+            } else {
+              if (ph.r >= l.pos && ph.l <= l.pos + 1.5) hit = true;
+            }
+            if (hit) handleHit('laser');
+          } else if (phase >= l.warnTime - 0.1 && phase < l.warnTime) {
+            if (!l._warned) { sfxLaserWarning(); l._warned = true; }
+          }
+
+          // Лазер отработал — удаляем навсегда
+          if (phase >= l.warnTime + l.onTime) {
+            lasers.splice(i, 1);
+          }
+        }
+
+        for (const ob of enemies) {
+          if(['snake','splitter','wall'].includes(ob.type)) {
+            if(!(ob.type==='wall' && ob.warn>0) && testRects(ob).some(([x,y,w,h])=>rectsTouch(ph.l,ph.r,ph.t,ph.b,x,x+w,y,y+h))) handleHit(ob.type);
+            continue;
+          }
+          if (rectsTouch(ph.l, ph.r, ph.t, ph.b, ob.x, ob.x + ob.size, ob.y, ob.y + ob.size)) {
+            handleHit(ob.type);
+            break;
+          }
+        }
+      }
+    }
+
+    const MAX_RADIUS = 40;
+    function updateStick(dx, dy) {
+      const dist = Math.hypot(dx, dy);
+      endingInput(dist);
+      let ldx = dx, ldy = dy;
+      if (dist > MAX_RADIUS) {
+        const s = MAX_RADIUS / dist;
+        ldx = dx * s; ldy = dy * s;
+      }
+      stick.style.transform = `translate(${ldx}px, ${ldy}px)`;
+      if (dist === 0) { joyX = 0; joyY = 0; }
+      else { joyX = ldx / MAX_RADIUS; joyY = ldy / MAX_RADIUS; }
+      joyActive = (joyX !== 0 || joyY !== 0);
+    }
+    function resetJoystick() {
+      stick.style.transform = 'translate(0,0)';
+      if(isEnding()) endingArmed=true;
+      joyX = 0; joyY = 0; joyActive = false; joyPointerId = null;
+    }
+    function retryCurrentWave(){gameOver=false;victory=false;startWave(wave);awaitingInput=false;waveStarted=true;}
+    function onBaseDown(e) {
+      e.preventDefault();
+      if(gameOver)retryCurrentWave();
+      if ((aiMode && !isEnding() && !gameOver) || joyPointerId !== null) return;
+      joyPointerId = e.pointerId;
+      base.setPointerCapture(e.pointerId);
+      const r = base.getBoundingClientRect();
+      updateStick(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    }
+    function onBaseMove(e) {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      const r = base.getBoundingClientRect();
+      updateStick(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    }
+    function onBaseUp(e) {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      resetJoystick();
+    }
+    base.addEventListener('pointerdown', onBaseDown);
+    base.addEventListener('pointermove', onBaseMove);
+    base.addEventListener('pointerup', onBaseUp);
+    base.addEventListener('pointercancel', onBaseUp);
+    base.addEventListener('lostpointercapture', resetJoystick);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      initAudio();
+      if (gameOver) { retryCurrentWave(); return; }
+      if (victory && !isEnding()) resetGame();
+    });
+
+    resetBtn.addEventListener('click', (e) => { e.preventDefault(); initAudio(); resetGame(); });
+    resetBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+
+    function updateGodBtn() {
+      if (godMode) {
+        godModeBtn.textContent = 'БЕССМЕРТИЕ: ВКЛ';
+        godModeBtn.classList.add('on');
+      } else {
+        godModeBtn.textContent = 'БЕССМЕРТИЕ: ВЫКЛ';
+        godModeBtn.classList.remove('on');
+      }
+    }
+
+    function renderJumpGrid() {
+      jumpGrid.innerHTML = '';
+      if (WAVES.length === 0) {
+        const msg = document.createElement('div');
+        msg.style.cssText = 'grid-column:1/-1;color:#5a2a2a;text-align:center;padding:10px;font-size:12px;';
+        msg.textContent = 'Нет волн. Создай в редакторе.';
+        jumpGrid.appendChild(msg);
+        return;
+      }
+      for (let i = 1; i <= 21; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'jump-cell';
+        btn.textContent = i === 21 ? 'BONUS' : i;
+        if (i === 21) btn.classList.add('bonus');
+        if (i > Math.min(21, cleared + 1)) {
+          btn.disabled = true;
+          btn.classList.add('locked');
+          btn.setAttribute('aria-label', i === 21 ? 'Bonus locked' : 'Wave locked');
+          btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3h1a2 2 0 0 1 2 2v9H3v-9a2 2 0 0 1 2-2zm3 0h6V7a3 3 0 0 0-6 0zm3 3a2 2 0 0 0-1 3.73V19h2v-2.27A2 2 0 0 0 12 13z"/></svg>';
+        }
+        if (i === wave && !btn.disabled) btn.classList.add('current');
+        btn.addEventListener('click', () => {
+          initAudio();
+          closeJumpModal();
+          jumpToWave(i);
+        });
+        jumpGrid.appendChild(btn);
+      }
+    }
+
+    function jumpToWave(n) {
+      wallQueue.length=0;
+      if (n < 1 || n > Math.min(21, cleared + 1)) return;
+      gameOver = false;
+      victory = false;
+      resetEnding();
+      shieldTime = 0; slowTime = 0; magnetTime = 0;
+      trails.length = 0; trailTimer = 0;
+      powerups.length = 0; enemies.length = 0; lasers.length = 0;
+      bullets.length = 0; particles.length = 0;
+      WAVES.forEach(w => w._spawned = null);
+      wave = n - 1;
+      waveActive = false;
+      waveStarted = false;
+      awaitingInput = false;
+      waveTransitionTimer = 0.1;
+      waveBannerTimer = 0;
+      waveTimeLeft = 0;
+      waveProgress = 0;
+      resetJoystick();
+    }
+
+    function openJumpModal() {
+      initAudio();
+      renderJumpGrid();
+      jumpModal.classList.add('open');
+      resetJoystick();
+    }
+    function closeJumpModal() {
+      jumpModal.classList.remove('open');
+    }
+
+    jumpBtn.addEventListener('click', (e) => { e.preventDefault(); openJumpModal(); });
+    jumpBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+    closeJumpBtn.addEventListener('click', (e) => { e.preventDefault(); closeJumpModal(); });
+    jumpModal.addEventListener('click', (e) => { if (e.target === jumpModal) closeJumpModal(); });
+
+    function renderEditor() {
+      editorScroll.innerHTML = '';
+      WAVES.forEach((wv, idx) => {
+        const card = document.createElement('div');
+        card.className = 'wave-card';
+
+        const head = document.createElement('div');
+        head.className = 'wave-card-head';
+        const test=document.createElement('button');test.textContent='▶';test.className='editor-btn';test.style.flex='0 0 32px';test.onclick=()=>{closeEditor();resetGame();startWave(idx+1);};head.appendChild(test);
+
+        const num = document.createElement('div');
+        num.className = 'wave-card-num';
+        num.textContent = `#${idx + 1}`;
+
+        const nameInput = document.createElement('input');
+        nameInput.className = 'wave-card-name';
+        nameInput.value = wv.name || `WAVE ${idx + 1}`;
+        nameInput.placeholder = 'NAME';
+        nameInput.addEventListener('input', () => {
+          WAVES[idx].name = nameInput.value;
+          saveWaves();
+        });
+
+        const del = document.createElement('button');
+        del.className = 'del-wave';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          WAVES.splice(idx, 1);
+          saveWaves();
+          renderEditor();
+        });
+
+        head.appendChild(num);
+        head.appendChild(nameInput);
+        head.appendChild(del);
+        card.appendChild(head);
+
+        const baseLabel = document.createElement('div');
+        baseLabel.style.cssText = 'color:#4affff;font-size:10px;margin-bottom:4px;margin-top:2px;';
+        baseLabel.textContent = 'BASE (сразу):';
+        card.appendChild(baseLabel);
+
+        if (!wv.base) wv.base = [];
+        wv.base.forEach((b, bi) => {
+          const row = document.createElement('div');
+          row.className = 'spawn-row';
+
+          const typeSel = document.createElement('select');
+          typeSel.className = 'spawn-type';
+          ENEMY_TYPES.forEach(t => {
+            const o = document.createElement('option');
+            o.value = t; o.textContent = t;
+            if (t === b.type) o.selected = true;
+            typeSel.appendChild(o);
+          });
+          typeSel.addEventListener('change', () => {
+            WAVES[idx].base[bi].type = typeSel.value;
+            delete b.config; delete WAVES[idx].base[bi].side; delete WAVES[idx].base[bi].start;
+            saveWaves();
+          });
+
+          const cnt = document.createElement('input');
+          cnt.type = 'number';
+          cnt.min = '1';
+          cnt.max = '20';
+          cnt.className = 'spawn-count';
+          cnt.value = b.count || 1;
+          cnt.addEventListener('input', () => {
+            WAVES[idx].base[bi].count = Math.max(1, parseInt(cnt.value) || 1);
+            saveWaves();
+          });
+
+          const delBase = document.createElement('button');
+          delBase.className = 'del-spawn';
+          delBase.textContent = '×';
+          delBase.addEventListener('click', () => {
+            WAVES[idx].base.splice(bi, 1);
+            saveWaves();
+            renderEditor();
+          });
+
+          row.appendChild(typeSel);
+          row.appendChild(cnt);
+          row.appendChild(wallConfigButton(b,typeSel));
+          row.appendChild(delBase);
+          card.appendChild(row);
+        });
+
+        const addBase = document.createElement('button');
+        addBase.className = 'add-spawn';
+        addBase.textContent = '+ base';
+        addBase.addEventListener('click', () => {
+          if (!WAVES[idx].base) WAVES[idx].base = [];
+          WAVES[idx].base.push({ type: 'bouncer', count: 1 });
+          saveWaves();
+          renderEditor();
+        });
+        card.appendChild(addBase);
+
+        const spawnsLabel = document.createElement('div');
+        spawnsLabel.style.cssText = 'color:#ffdd44;font-size:10px;margin-bottom:4px;margin-top:8px;';
+        spawnsLabel.textContent = 'SPAWNS (0.0–1.0):';
+        card.appendChild(spawnsLabel);
+
+        if (!wv.spawns) wv.spawns = [];
+        wv.spawns.forEach((sp, si) => {
+          const row = document.createElement('div');
+          row.className = 'spawn-row';
+
+          const timeIn = document.createElement('input');
+          timeIn.type = 'number';
+          timeIn.min = '0';
+          timeIn.max = '1';
+          timeIn.step = '0.05';
+          timeIn.className = 'spawn-time';
+          timeIn.value = sp.at;
+          timeIn.addEventListener('input', () => {
+            WAVES[idx].spawns[si].at = Math.max(0, Math.min(1, parseFloat(timeIn.value) || 0));
+            saveWaves();
+          });
+
+          const typeSel = document.createElement('select');
+          typeSel.className = 'spawn-type';
+          ENEMY_TYPES.forEach(t => {
+            const o = document.createElement('option');
+            o.value = t; o.textContent = t;
+            if (t === sp.type) o.selected = true;
+            typeSel.appendChild(o);
+          });
+          typeSel.addEventListener('change', () => {
+            WAVES[idx].spawns[si].type = typeSel.value;
+            delete sp.config; delete WAVES[idx].spawns[si].side; delete WAVES[idx].spawns[si].start;
+            saveWaves();
+          });
+
+          const cnt = document.createElement('input');
+          cnt.type = 'number';
+          cnt.min = '1';
+          cnt.max = '20';
+          cnt.className = 'spawn-count';
+          cnt.value = sp.count || 1;
+          cnt.addEventListener('input', () => {
+            WAVES[idx].spawns[si].count = Math.max(1, parseInt(cnt.value) || 1);
+            saveWaves();
+          });
+
+          const delSp = document.createElement('button');
+          delSp.className = 'del-spawn';
+          delSp.textContent = '×';
+          delSp.addEventListener('click', () => {
+            WAVES[idx].spawns.splice(si, 1);
+            saveWaves();
+            renderEditor();
+          });
+
+          row.appendChild(timeIn);
+          row.appendChild(typeSel);
+          row.appendChild(cnt);
+          row.appendChild(wallConfigButton(sp,typeSel));
+          row.appendChild(delSp);
+          card.appendChild(row);
+        });
+
+        const addSp = document.createElement('button');
+        addSp.className = 'add-spawn';
+        addSp.textContent = '+ spawn';
+        addSp.addEventListener('click', () => {
+          if (!WAVES[idx].spawns) WAVES[idx].spawns = [];
+          WAVES[idx].spawns.push({ at: 0.5, type: 'bouncer', count: 1 });
+          saveWaves();
+          renderEditor();
+        });
+        card.appendChild(addSp);
+
+        editorScroll.appendChild(card);
+      });
+    }
+
+    addWaveBtn.addEventListener('click', () => {
+      WAVES.push({ name: `WAVE ${WAVES.length + 1}`, base: [{ type: 'bouncer', count: 1 }], spawns: [] });
+      saveWaves();
+      renderEditor();
+      editorScroll.scrollTop = editorScroll.scrollHeight;
+    });
+
+    exportBtn.addEventListener('click', async () => {
+      const json = JSON.stringify(WAVES, null, 2);
+      try {
+        await navigator.clipboard.writeText(json);
+        exportBtn.textContent = 'СКОПИРОВАНО!';
+        setTimeout(() => exportBtn.textContent = 'КОПИРОВАТЬ', 1200);
+      } catch (e) {
+        importWrap.style.display = 'block';
+        importArea.value = json;
+        importArea.select();
+        try { document.execCommand('copy'); } catch(e2) {}
+        exportBtn.textContent = 'СКОПИРОВАНО!';
+        setTimeout(() => exportBtn.textContent = 'КОПИРОВАТЬ', 1200);
+      }
+    });
+
+    importBtn.addEventListener('click', () => {
+      const isOpen = importWrap.style.display === 'block';
+      importWrap.style.display = isOpen ? 'none' : 'block';
+      if (!isOpen) importArea.value = '';
+    });
+
+    importCancel.addEventListener('click', () => {
+      importWrap.style.display = 'none';
+      importArea.value = '';
+    });
+
+    importConfirm.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(importArea.value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          alert('Нужен непустой массив волн');
+          return;
+        }
+        WAVES = parsed.map((w, i) => ({
+          name: String(w.name || `WAVE ${i + 1}`),
+          base: Array.isArray(w.base) ? w.base.map(b => ({
+            type: ENEMY_TYPES.includes(b.type) ? b.type : 'bouncer',
+            count: Math.max(1, parseInt(b.count) || 1),
+            ...(wallKinds.includes(b.type) ? {config:cleanWall(b.type,b.config)} : {}),
+            ...(b.type==='wall' && Number.isInteger(b.side) && b.side>=0 && b.side<=3 ? {side:b.side} : {}),
+            ...(b.type==='wall' && Number.isFinite(b.start) ? {start:Math.max(0,Math.min(49,b.start))} : {})
+          })) : [],
+          spawns: Array.isArray(w.spawns) ? w.spawns.map(s => ({
+            at: Math.max(0, Math.min(1, parseFloat(s.at) || 0)),
+            type: ENEMY_TYPES.includes(s.type) ? s.type : 'bouncer',
+            count: Math.max(1, parseInt(s.count) || 1),
+            ...(wallKinds.includes(s.type) ? {config:cleanWall(s.type,s.config)} : {}),
+            ...(s.type==='wall' && Number.isInteger(s.side) && s.side>=0 && s.side<=3 ? {side:s.side} : {}),
+            ...(s.type==='wall' && Number.isFinite(s.start) ? {start:Math.max(0,Math.min(49,s.start))} : {})
+          })) : []
+        }));
+        saveWaves();
+        renderEditor();
+        importWrap.style.display = 'none';
+        importArea.value = '';
+        resetGame();
+      } catch (e) {
+        alert('Не удалось распарсить JSON: ' + e.message);
+      }
+    });
+
+    function openEditor() {
+      initAudio();
+      renderEditor();
+      waveModal.classList.add('open');
+      resetJoystick();
+    }
+    function closeEditor() {
+      waveModal.classList.remove('open');
+      importWrap.style.display = 'none';
+    }
+
+    settingsBtn.addEventListener('click', (e) => { e.preventDefault(); openEditor(); });
+    settingsBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+    closeModalBtn.addEventListener('click', (e) => { e.preventDefault(); closeEditor(); });
+    waveModal.addEventListener('click', (e) => { if (e.target === waveModal) closeEditor(); });
+
+    godModeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      godMode = !godMode;
+      updateGodBtn();
+      initAudio();
+    });
+
+    function resetGame() {
+      wallQueue.length=0;
+      player.cx = CENTER_X - player.size / 2;
+      player.cy = CENTER_Y - player.size / 2;
+      gameOver = false;
+      victory = false;
+      resetEnding();
+      shieldTime = 0; slowTime = 0; magnetTime = 0;
+      trails.length = 0; trailTimer = 0;
+      powerups.length = 0; enemies.length = 0; lasers.length = 0;
+      bullets.length = 0; particles.length = 0;
+      WAVES.forEach(w => w._spawned = null);
+      wave = 0; waveActive = false; waveStarted = false; awaitingInput = false;
+      waveTransitionTimer = 0.5; waveBannerTimer = 0; waveTimeLeft = 0; waveProgress = 0;
+      resetJoystick();
+      if (WAVES.length === 0) victory = true;
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (!waveModal.classList.contains('open') && !jumpModal.classList.contains('open')) update(dt);
+      if (isEnding()) {
+        endingTime += dt;
+        if(endingTime>=5.5){pageTime+=dt;if(!joyActive && retryTime<0)endingArmed=true;}
+        if(retryTime>=0){retryTime+=dt;if(retryTime>=1.2){deaths=0;deathTypes.forEach(t=>deathCounts[t]=0);resetGame();}}
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    waveModal.remove();
+    resetGame();
+    requestAnimationFrame(loop);
+    window.addEventListener('blur', resetJoystick);
+  });
+</script>
+</body>
+</html>
